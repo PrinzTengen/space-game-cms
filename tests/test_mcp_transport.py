@@ -15,6 +15,7 @@ from oauth2_provider.models import AccessToken
 from oauth2_provider.models import Application
 
 from space_game.control.mcp import create_server
+from space_game.control.models import AuditEvent
 from space_game.users.tests.factories import UserFactory
 
 pytestmark = [pytest.mark.anyio, pytest.mark.django_db(transaction=True)]
@@ -74,7 +75,30 @@ async def test_streamable_http_sdk_handshake_tools_and_scope_enforcement(
             "media_upload",
             "content_versions",
             "records_write",
+            "site_overview",
+            "content_preview",
+            "content_search",
+            "audit_read",
+            "aliases_read",
+            "aliases_write",
+            "content_transfer",
         }.issubset(names)
+        resources = await session.list_resources()
+        assert {str(item.uri) for item in resources.resources} >= {
+            "cms://guide",
+            "cms://templates",
+        }
+        guide = await session.read_resource("cms://guide")
+        assert "site_overview" in guide.contents[0].text
+        prompts = await session.list_prompts()
+        assert {item.name for item in prompts.prompts} >= {
+            "edit_page",
+            "edit_footer",
+            "write_story",
+        }
+        overview = await session.call_tool("site_overview", {})
+        assert not overview.is_error, overview.content[0].text
+        assert "templates" in json.loads(overview.content[0].text)
         result = await session.call_tool("whoami", {})
         assert not result.is_error
         assert json.loads(result.content[0].text)["user_id"] == str(user.pk)
@@ -88,6 +112,10 @@ async def test_streamable_http_sdk_handshake_tools_and_scope_enforcement(
         )
         assert denied.is_error
         assert "Permission denied" in denied.content[0].text
+        denial = await AuditEvent.objects.filter(actor=user, action="denied").afirst()
+        assert denial is not None
+        assert denial.tool == "services.records.create"
+        assert denial.client.startswith("MCP client: Transport test")
 
 
 async def test_transport_rejects_missing_tokens_origin_and_serves_discovery(

@@ -172,9 +172,11 @@ def test_native_stories_plugin_form_and_relations(manager):
     assert result["type"] == "BlogLatestEntriesPlugin"
     assert result["values"]["app_config"] == config.pk
     assert any(
-        item["type"] == "BlogLatestEntriesPlugin" and "app_config" in item["fields"]
+        item["type"] == "BlogLatestEntriesPlugin"
         for item in cms.plugins(manager, "types")
     )
+    schema = cms.plugins(manager, "schema", plugin_type="BlogLatestEntriesPlugin")
+    assert "app_config" in schema["fields"]
 
 
 def test_story_create_edit_translate_and_publish(manager):
@@ -238,7 +240,7 @@ def test_admin_record_crud_and_secret_models(manager):
     )
     services.records(manager, "delete", "auth.group", object_id=added["id"])
     assert not Group.objects.filter(pk=added["id"]).exists()
-    assert AuditEvent.objects.filter(actor=manager).count() == 3  # noqa: PLR2004
+    assert AuditEvent.objects.filter(actor=manager, action="tool").count() == 3  # noqa: PLR2004
     for label in [
         "mfa.authenticator",
         "oauth2_provider.accesstoken",

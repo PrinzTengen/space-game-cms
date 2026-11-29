@@ -635,24 +635,51 @@ Verfügbare Werkzeuge:
 
 | Werkzeuge | Verwaltung |
 | --- | --- |
+| `site_overview` | Einstieg: Seitenbaum mit Content-IDs je Sprache, Templates mit Platzhaltern und Plugin-Regeln, Aliases (Footer), Stories-Konfigurationen, editierbare Admin-Modelle, empfohlener Ablauf |
 | `whoami`, `management_catalog` | Benutzer, Scopes und verfügbare Admin-Modelle |
-| `records_read`, `records_write` | Admin-Formularschema und CRUD, einschließlich Gruppen und Einstellungen; Benutzeränderungen nur für Superuser |
-| `pages_read`, `pages_write` | CMS-Seiten anlegen, lesen, als Entwurf bearbeiten, übersetzen und löschen |
-| `plugins_read`, `plugins_write` | Plugin-Typen mit Formularfeldern, Platzhalter, Plugin-Baum und Konfiguration; hinzufügen, bearbeiten, verschieben und löschen |
+| `records_read`, `records_write` | Admin-Formularschema und CRUD inklusive Inlines (z. B. Cookies einer Cookie-Gruppe) und Übersetzungen (`language`) übersetzter Modelle; Benutzeränderungen nur für Superuser |
+| `pages_read`, `pages_write` | Seiten anlegen, übersetzen, Seiteneinstellungen als Entwurf bearbeiten (Slug, SEO, Menü, Redirect, Template), erweiterte Einstellungen (`settings`: Reverse-ID, Apphook, Login), verschieben, als Startseite setzen, duplizieren, löschen |
+| `aliases_read`, `aliases_write` | Aliases und statische Aliases wie den Footer anlegen, übersetzen, umbenennen, Kategorie ändern, löschen |
+| `plugins_read`, `plugins_write` | Für Seiten, Stories und Aliases (`kind`): Slot-Regeln, Plugin-Typen, Feldschema, verschachtelter Plugin-Baum; hinzufügen, bearbeiten, verschieben, löschen, ganze Bäume anlegen (`tree`) und kopieren (`copy`, auch EN → DE) |
+| `content_versions` | Entwurf, Vergleich mit der veröffentlichten Fassung (`compare`), veröffentlichen, zurückziehen, archivieren, verwerfen, ältere Version wiederherstellen (`revert`) |
+| `content_preview` | Serverseitig gerenderte Vorschau einer Fassung je Platzhalter: Text, Überschriften, Links, Bilder oder HTML |
+| `content_search` | Volltextsuche in Seiten, Plugins, Stories und Aliases mit Content- und Plugin-IDs |
+| `content_transfer` | Plugins als djangocms-transfer-JSON exportieren und in Entwürfe importieren |
+| `audit_read` | Seitenweites Audit-Log: wer hat wann was geändert (Admin, CMS-Editor, MCP, API, Shell) mit Name, Feld-Diff, Logins, Fehlversuchen und abgelehnten MCP-Schreibzugriffen; filterbar nach Person, Quelle, Aktion, Modell, Text und Zeitraum |
 | `stories_read`, `stories_write` | News/Devlogs, Übersetzungen und Artikel-Metadaten wie Titelbild, Kategorien und Tags |
-| `content_versions` | Entwurf erstellen, veröffentlichen, zurückziehen, archivieren und verwerfen |
 | `media_read`, `media_write`, `media_upload` | Filer-Bilder/Dateien, Metadaten, Upload und Löschen |
 
-Seiten- und Artikeltexte werden als Entwurf bearbeitet. Vor Plugin-Änderungen mit
-`content_versions(action="draft", ...)` den Entwurf bestimmen, danach dessen
-Plugin-IDs mit `plugins_read(action="list", content_id=...)` lesen. Die
-Formularfelder zuerst mit `plugins_read(action="types")` prüfen. Veröffentlichen
-und das Löschen ganzer Seiten/Artikel erfordern zusätzlich `mcp:publish`.
-Artikel-Metadaten (`stories_write`, Aktion `metadata`) gelten wie im nativen Admin
-für alle Sprachfassungen und Versionen sofort und benötigen ebenfalls diesen
-Scope. Sicherheitsdaten wie Passwort-Hashes, OAuth-Tokens und TOTP-Schlüssel sind
-vom MCP-Lesezugriff ausgeschlossen. Änderungen erscheinen unter **Control →
-Audit events** im Admin; dort werden keine Inhaltsdaten oder Geheimnisse geloggt.
+Zusätzlich stellt der Server die Resources `cms://guide` (Ablauf und Rezepte) und
+`cms://templates` sowie die Prompts `edit_page`, `edit_footer` und `write_story`
+bereit.
+
+Seiten-, Artikel- und Alias-Inhalte werden als Entwurf bearbeitet. Vor
+Plugin-Änderungen mit `content_versions(action="draft", ...)` den Entwurf
+bestimmen, danach dessen Plugin-IDs mit `plugins_read(action="list", ...)` lesen.
+Erlaubte Plugins eines Platzhalters zeigt `plugins_read(action="types",
+content_id=..., slot=...)`, die Felder eines Plugins `plugins_read(action="schema",
+plugin_type=...)`. Sofort wirksame Änderungen erfordern zusätzlich `mcp:publish`:
+Veröffentlichen/Zurückziehen, erweiterte Seiteneinstellungen, Verschieben,
+Startseite setzen, das Löschen ganzer Seiten, Artikel oder Aliases sowie
+Artikel-Metadaten (`stories_write`, Aktion `metadata`, gilt wie im Admin für alle
+Sprachfassungen). Eine Seite lässt sich erst verschieben, nachdem sie einmal
+veröffentlicht wurde, da django CMS dafür ihre URL benötigt. Sicherheitsdaten wie
+Passwort-Hashes, OAuth-Tokens und TOTP-Schlüssel sind vom MCP-Lesezugriff
+ausgeschlossen.
+
+Audit-Log: Jede Änderung an einem Modell wird mit Person (Name und Benutzername),
+Quelle (`admin` für Admin und CMS-Editor, `mcp` mit Client-Name, `api`, `web`,
+`cli` für Shell und Management-Commands), IP-Adresse und Feld-Diff `[alt, neu]`
+gespeichert, ebenso M2M-Änderungen wie Gruppenmitgliedschaften, Logins, Logouts,
+fehlgeschlagene Logins und abgelehnte MCP-Schreibzugriffe. Alle Einträge eines
+Requests bzw. MCP-Aufrufs teilen eine `request_id`; `audit_read` fasst sie
+standardmäßig zu einem Eintrag mit Zusammenfassung zusammen. Passwörter, Tokens
+und TOTP-Daten werden maskiert, lange Werte gekürzt. Nicht erfasst werden
+Lesezugriffe, Caches und Sitzungen (`EXCLUDED_*` in
+`space_game/control/audit.py`), Massen-Updates per `QuerySet.update()` sowie
+Änderungen ohne Benutzer oder Shell-Kontext (z. B. Celery-Tasks). Einsehbar ist das Log
+unter **Management & MCP → Audit events** im Admin und über `audit_read`
+(Superuser oder Berechtigung `control.view_auditevent`).
 
 Uploads: `media_upload(action="begin", filename=..., size=..., kind="image"|"file")`
 starten, anschließend Base64-Blöcke mit höchstens 1 MiB Rohdaten und passendem

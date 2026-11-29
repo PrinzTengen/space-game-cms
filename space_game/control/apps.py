@@ -6,4 +6,7 @@ class ControlConfig(AppConfig):
     verbose_name = "Management & MCP"
 
     def ready(self):
+        from space_game.control import audit  # noqa: PLC0415
         from space_game.control import signals  # noqa: F401, PLC0415
+
+        audit.connect()
