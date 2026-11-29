@@ -1,0 +1,55 @@
+{% load design_tags %}
+
+{% with g=t.groups|entry:group.slug cookies=group.cookie_items.all %}
+  <section class="cl-group" data-group-slug="{{ group.slug }}">
+    <div class="cl-group__header">
+      <div class="cl-group__info">
+        <h3 class="cl-group__name">{{ g.name|default:group.name }}</h3>
+        {% if group.is_required %}
+          <span class="sg-badge cl-group__badge">{{ t.always|default:"Always active" }}</span>
+        {% endif %}
+      </div>
+      {% include "djangocms_cookie_love/includes/toggle_switch.html" with label=g.name|default:group.name %}
+    </div>
+    {# No .cl-group__hint: cookie-love.js writes an untranslated "x / y active" into it. #}
+    <p class="cl-group__description">{{ g.description|default:group.description }}</p>
+    {% if cookies or group.cookies %}
+      <details class="cl-group__details">
+        <summary class="cl-group__summary">
+          {{ t.show|default:"Show cookies" }} ({% if cookies %}{{ cookies|length }}{% else %}{{ group.cookies|length }}{% endif %})
+        </summary>
+        <table class="cl-group__table">
+          <thead>
+            <tr>
+              {% if cookies %}
+                <th class="cl-cookie-item__check-col">
+                  <span class="visually-hidden">{{ t.show|default:"Show cookies" }}</span>
+                </th>
+              {% endif %}
+              <th scope="col">{{ t.name|default:"Name" }}</th>
+              <th scope="col">{{ t.provider|default:"Provider" }}</th>
+              <th scope="col">{{ t.duration|default:"Duration" }}</th>
+              <th scope="col">{{ t.purpose|default:"Purpose" }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if cookies %}
+              {% for cookie in cookies %}
+                {% include "djangocms_cookie_love/includes/cookie_item.html" with copy=t.cookies|entry:cookie.slug %}
+              {% endfor %}
+            {% else %}
+              {% for cookie in group.cookies %}
+                <tr class="cl-cookie-item">
+                  <td class="cl-cookie-item__name" data-label="{{ t.name|default:'Name' }}">{{ cookie.name }}</td>
+                  <td data-label="{{ t.provider|default:'Provider' }}">{{ cookie.provider }}</td>
+                  <td data-label="{{ t.duration|default:'Duration' }}">{{ cookie.duration }}</td>
+                  <td data-label="{{ t.purpose|default:'Purpose' }}">{{ cookie.purpose }}</td>
+                </tr>
+              {% endfor %}
+            {% endif %}
+          </tbody>
+        </table>
+      </details>
+    {% endif %}
+  </section>
+{% endwith %}

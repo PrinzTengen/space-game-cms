@@ -13,6 +13,18 @@ register = template.Library()
 
 
 @register.filter
+def entry(mapping, key):
+    """``strings|entry:slug`` looks up catalog copy by a variable key."""
+    return mapping.get(key, {}) if isinstance(mapping, dict) else {}
+
+
+@register.filter
+def has_optional_groups(groups):
+    """True once the cookie banner asks for consent to something optional."""
+    return any(not group.is_required for group in groups)
+
+
+@register.filter
 def cms_navigation_pages(nodes):
     """Keep CMS pages when apphooks extend the menu with their own entries."""
     return [node for node in nodes if node.attr.get("is_page")]

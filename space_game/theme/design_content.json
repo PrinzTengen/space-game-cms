@@ -129,7 +129,65 @@
         "pages": "Seiten",
         "community": "Community",
         "legal": "Rechtliches",
-        "rights": "© 2026 Space Game · Pre-Alpha"
+        "rights": "© 2026 Space Game · Pre-Alpha",
+        "cookies": "Cookie-Einstellungen"
+      },
+      "cookie": {
+        "label": "Cookie-Einwilligung",
+        "eyebrow": "Datenschutz",
+        "title": "Nur notwendige Cookies",
+        "text": "Diese Website setzt ausschließlich technisch notwendige Cookies, etwa für Anmeldung, Sicherheit und deine Spracheinstellung. Analyse- oder Marketing-Tools wie Google Analytics oder den Google Tag Manager nutzen wir nicht.",
+        "accept": "Alle akzeptieren",
+        "reject": "Nur notwendige",
+        "settings": "Einstellungen",
+        "save": "Auswahl speichern",
+        "close": "Schließen",
+        "always": "Immer aktiv",
+        "show": "Cookies anzeigen",
+        "privacy": "Datenschutzerklärung",
+        "imprint": "Impressum",
+        "name": "Name",
+        "provider": "Anbieter",
+        "duration": "Dauer",
+        "purpose": "Zweck",
+        "groups": {
+          "essential": {
+            "name": "Notwendig",
+            "description": "Ohne diese Cookies funktioniert die Website nicht. Sie lassen sich nicht abschalten."
+          }
+        },
+        "cookies": {
+          "sessionid": {
+            "provider": "Diese Website",
+            "duration": "2 Wochen",
+            "purpose": "Hält dich angemeldet."
+          },
+          "csrftoken": {
+            "provider": "Diese Website",
+            "duration": "1 Jahr",
+            "purpose": "Schützt Formulare vor gefälschten Anfragen."
+          },
+          "consent": {
+            "provider": "Diese Website",
+            "duration": "1 Jahr",
+            "purpose": "Speichert deine Cookie-Auswahl."
+          },
+          "language": {
+            "provider": "Diese Website",
+            "duration": "Sitzung",
+            "purpose": "Merkt sich die gewählte Sprache."
+          },
+          "messages": {
+            "provider": "Diese Website",
+            "duration": "Sitzung",
+            "purpose": "Zeigt Hinweise nach einer Aktion an, etwa nach der Anmeldung."
+          }
+        },
+        "legal": "Für technisch notwendige Cookies ist keine Einwilligung erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).",
+        "ok": "Verstanden",
+        "details": "Details",
+        "consent_title": "Cookie-Einstellungen",
+        "consent_text": "Wir verwenden Cookies, die für den Betrieb der Website nötig sind. Optionale Cookies setzen wir nur mit deiner Einwilligung."
       }
     },
     "en": {
@@ -261,7 +319,65 @@
         "pages": "Pages",
         "community": "Community",
         "legal": "Legal",
-        "rights": "© 2026 Space Game · Pre-Alpha"
+        "rights": "© 2026 Space Game · Pre-Alpha",
+        "cookies": "Cookie settings"
+      },
+      "cookie": {
+        "label": "Cookie consent",
+        "eyebrow": "Privacy",
+        "title": "Only essential cookies",
+        "text": "This website only sets cookies that are strictly necessary, for example for sign-in, security and your language. We do not use analytics or marketing tools such as Google Analytics or Google Tag Manager.",
+        "accept": "Accept all",
+        "reject": "Only essential",
+        "settings": "Settings",
+        "save": "Save selection",
+        "close": "Close",
+        "always": "Always active",
+        "show": "Show cookies",
+        "privacy": "Privacy policy",
+        "imprint": "Imprint",
+        "name": "Name",
+        "provider": "Provider",
+        "duration": "Duration",
+        "purpose": "Purpose",
+        "groups": {
+          "essential": {
+            "name": "Essential",
+            "description": "The website does not work without these cookies. They cannot be switched off."
+          }
+        },
+        "cookies": {
+          "sessionid": {
+            "provider": "This website",
+            "duration": "2 weeks",
+            "purpose": "Keeps you signed in."
+          },
+          "csrftoken": {
+            "provider": "This website",
+            "duration": "1 year",
+            "purpose": "Protects forms against forged requests."
+          },
+          "consent": {
+            "provider": "This website",
+            "duration": "1 year",
+            "purpose": "Stores your cookie choice."
+          },
+          "language": {
+            "provider": "This website",
+            "duration": "Session",
+            "purpose": "Remembers the language you chose."
+          },
+          "messages": {
+            "provider": "This website",
+            "duration": "Session",
+            "purpose": "Shows notices after an action, such as after signing in."
+          }
+        },
+        "legal": "Strictly necessary cookies do not require consent (Section 25(2) no. 2 TDDDG).",
+        "ok": "Got it",
+        "details": "Details",
+        "consent_title": "Cookie settings",
+        "consent_text": "We use cookies that this website needs to work. Optional cookies are only set with your consent."
       }
     }
   },

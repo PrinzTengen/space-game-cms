@@ -1,0 +1,55 @@
+{% load i18n design_tags %}
+
+{% comment %}
+  Theme override of djangocms-cookie-love. Copy comes from design_content.json
+  (sg.t.cookie, DE/EN) and falls back to the admin configuration. The ids,
+  data-* attributes and cl-* hooks are what cookie-love.js relies on.
+
+  While every group is required the banner only informs ("Got it" stores the
+  essential-only choice); optional groups switch it to the consent buttons.
+{% endcomment %}
+{% if cookie_config %}
+  {% with t=sg.t.cookie consent=cookie_groups|has_optional_groups %}
+    <div id="cookie-love-banner"
+         class="cl-banner cl-banner--{{ cookie_config.position }}"
+         role="dialog"
+         aria-labelledby="cl-banner-title"
+         aria-describedby="cl-banner-text"
+         aria-modal="false"
+         data-version="{{ current_version.version|default:'' }}"
+         data-config-url="{% url 'cookie_love:api_config' %}"
+         data-consent-url="{% url 'cookie_love:api_consent' %}"
+         data-revoke-url="{% url 'cookie_love:api_revoke' %}"
+         data-csrf-token="{{ csrf_token }}">
+      <div class="cl-banner__container container">
+        <div class="cl-banner__panel{% if not consent %} cl-banner__panel--notice{% endif %}">
+          <div class="cl-banner__content">
+            {% include "djangocms_cookie_love/includes/intro.html" with prefix="cl-banner" %}
+            {% include "djangocms_cookie_love/includes/legal_links.html" %}
+          </div>
+          <div class="cl-banner__actions">
+            {% if consent %}
+              <button type="button"
+                      class="btn cl-btn cl-btn--reject"
+                      data-cl-action="reject">{{ t.reject|default:cookie_config.reject_all_label }}</button>
+              <button type="button"
+                      class="btn cl-btn cl-btn--settings"
+                      data-cl-action="settings">{{ t.settings|default:cookie_config.settings_label }}</button>
+              <button type="button"
+                      class="btn cl-btn cl-btn--accept"
+                      data-cl-action="accept-all">{{ t.accept|default:cookie_config.accept_all_label }}</button>
+            {% else %}
+              <button type="button"
+                      class="btn cl-btn cl-btn--settings"
+                      data-cl-action="settings">{{ t.details|default:cookie_config.settings_label }}</button>
+              <button type="button"
+                      class="btn cl-btn cl-btn--accept"
+                      data-cl-action="reject">{{ t.ok|default:"Got it" }}</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% include "djangocms_cookie_love/settings_modal.html" %}
+  {% endwith %}
+{% endif %}

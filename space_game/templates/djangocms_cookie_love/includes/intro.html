@@ -1,0 +1,21 @@
+{# Title and copy of banner and dialog; expects t, consent, prefix and part ("head", "body" or both). #}
+{% if part != "body" %}
+  <p class="eyebrow {{ prefix }}__eyebrow">{{ t.eyebrow|default:t.label }}</p>
+  <h2 id="{{ prefix }}-title" class="{{ prefix }}__title">
+    {% if consent %}
+      {{ t.consent_title|default:cookie_config.title }}
+    {% else %}
+      {{ t.title|default:cookie_config.title }}
+    {% endif %}
+  </h2>
+{% endif %}
+{% if part != "head" %}
+  <p id="{{ prefix }}-text" class="{{ prefix }}__text">
+    {% if consent %}
+      {{ t.consent_text|default:cookie_config.description }}
+    {% else %}
+      {{ t.text|default:cookie_config.description }}
+    {% endif %}
+  </p>
+  {% if not consent and t.legal %}<p class="{{ prefix }}__legal">{{ t.legal }}</p>{% endif %}
+{% endif %}

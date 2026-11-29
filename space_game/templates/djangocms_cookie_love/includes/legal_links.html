@@ -1,0 +1,16 @@
+{% with privacy=cookie_config.get_privacy_policy_link imprint=cookie_config.get_imprint_link %}
+  {% if privacy or imprint %}
+    <ul class="cl-banner__links">
+      {% if privacy %}
+        <li>
+          <a href="{{ privacy }}" class="cl-banner__link">{{ t.privacy|default:"Privacy policy" }}</a>
+        </li>
+      {% endif %}
+      {% if imprint %}
+        <li>
+          <a href="{{ imprint }}" class="cl-banner__link">{{ t.imprint|default:"Imprint" }}</a>
+        </li>
+      {% endif %}
+    </ul>
+  {% endif %}
+{% endwith %}

@@ -1,0 +1,19 @@
+<tr class="cl-cookie-item"
+    data-cookie-slug="{{ cookie.slug }}"
+    data-group-slug="{{ group.slug }}">
+  <td class="cl-cookie-item__check-col">
+    <input class="cl-check cl-cookie-item__checkbox"
+           type="checkbox"
+           id="cl-cookie-{{ group.slug }}-{{ cookie.slug }}"
+           data-cookie-slug="{{ cookie.slug }}"
+           data-group-slug="{{ group.slug }}"
+           {% if cookie.is_required or group.is_required %}checked disabled{% endif %}
+           aria-label="{{ cookie.name }}" />
+  </td>
+  <td class="cl-cookie-item__name" data-label="{{ t.name|default:'Name' }}">
+    <code>{{ cookie.name }}</code>
+  </td>
+  <td data-label="{{ t.provider|default:'Provider' }}">{{ copy.provider|default:cookie.provider }}</td>
+  <td data-label="{{ t.duration|default:'Duration' }}">{{ copy.duration|default:cookie.duration }}</td>
+  <td data-label="{{ t.purpose|default:'Purpose' }}">{{ copy.purpose|default:cookie.purpose }}</td>
+</tr>

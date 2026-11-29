@@ -1,0 +1,42 @@
+{# Theme override; rendered by banner.html inside {% with t=… consent=… %}. #}
+<div id="cookie-love-settings"
+     class="cl-modal"
+     role="dialog"
+     aria-labelledby="cl-modal-title"
+     aria-modal="true">
+  <div class="cl-modal__overlay" data-cl-action="close-settings"></div>
+  <div class="cl-modal__dialog">
+    <div class="cl-modal__header">
+      <div>{% include "djangocms_cookie_love/includes/intro.html" with prefix="cl-modal" part="head" %}</div>
+      <button type="button"
+              class="cl-modal__close"
+              data-cl-action="close-settings"
+              aria-label="{{ t.close|default:'Close' }}">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+      </button>
+    </div>
+    <div class="cl-modal__body">
+      {% include "djangocms_cookie_love/includes/intro.html" with prefix="cl-modal" part="body" %}
+      {% for group in cookie_groups %}
+        {% include "djangocms_cookie_love/includes/cookie_group.html" with group=group %}
+      {% endfor %}
+      {% include "djangocms_cookie_love/includes/legal_links.html" %}
+    </div>
+    <div class="cl-modal__footer{% if not consent %} cl-modal__footer--single{% endif %}">
+      {% if consent %}
+        <button type="button"
+                class="btn cl-btn cl-btn--reject"
+                data-cl-action="reject">{{ t.reject|default:cookie_config.reject_all_label }}</button>
+        <button type="button"
+                class="btn cl-btn cl-btn--accept"
+                data-cl-action="save-settings">{{ t.save|default:cookie_config.save_label }}</button>
+      {% else %}
+        <button type="button"
+                class="btn cl-btn cl-btn--accept"
+                data-cl-action="reject">{{ t.ok|default:"Got it" }}</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
