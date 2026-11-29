@@ -75,6 +75,28 @@ wird nur angelegt, wenn `SPACE_GAME_TWITCH_URL` gesetzt ist; sonst wird er im CM
 im Slot **Community** ergänzt.
 
 
+### Cookie-Banner
+
+Der Banner kommt von djangocms-cookie-love. Templates und Styles sind im Theme
+überschrieben (`templates/djangocms_cookie_love/`, `static/scss/_cookie-consent.scss`);
+das helle Paket-CSS wird nicht geladen. Die Texte für DE und EN stehen in
+`design_content.json` unter `cookie`. Gruppen und Cookies ohne Eintrag dort zeigen
+die Texte aus dem Admin.
+
+```bash
+docker compose -f docker-compose.local.yml exec django python manage.py install_cookie_consent
+```
+
+Der Befehl (auch Teil von `apply_design_system`) legt die aktive Konfiguration mit der
+Gruppe **Notwendig** und den Cookies an, die die Website wirklich setzt (Sitzung,
+CSRF, Einwilligung, Sprache, Hinweise). Eine vorhandene aktive Konfiguration bleibt
+unverändert. Datenschutz- und Impressum-Links werden automatisch gesetzt, wenn
+CMS-Seiten mit der Reverse-ID `privacy` bzw. `imprint` existieren; sonst im Admin
+unter **Cookie Consent Configuration** eintragen. Kommen später Analytics oder
+Einbettungen dazu, bekommen sie eine eigene, optionale Gruppe im Admin und
+`<script type="text/plain" data-cookie-group="…">`.
+
+
 ### FAQ und Systemanforderungen als eigenständige Plugins
 
 **Space Game FAQ** ist ein eigenständiges `djangocms-frontend`-Plugin und kann

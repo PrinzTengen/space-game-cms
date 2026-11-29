@@ -1,0 +1,9 @@
+<span class="cl-toggle">
+  <input class="cl-toggle__input"
+         type="checkbox"
+         role="switch"
+         id="cl-toggle-{{ group.slug }}"
+         data-group-slug="{{ group.slug }}"
+         {% if group.is_required %}checked disabled{% endif %}
+         aria-label="{{ label|default:group.name }}" />
+</span>
