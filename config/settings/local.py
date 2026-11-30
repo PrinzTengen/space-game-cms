@@ -54,7 +54,8 @@ DEBUG_TOOLBAR_PANELS = [
     if panel != "debug_toolbar.panels.templates.TemplatesPanel"
 ]
 # https://django-debug-toolbar.readthedocs.io/en/latest/installation.html#middleware
-MIDDLEWARE += ["debug_toolbar.middleware.DebugToolbarMiddleware"]
+# Sync variant: see config/debug_toolbar.py for the async 500 it avoids.
+MIDDLEWARE += ["config.debug_toolbar.SyncDebugToolbarMiddleware"]
 # https://django-debug-toolbar.readthedocs.io/en/latest/configuration.html#debug-toolbar-config
 DEBUG_TOOLBAR_CONFIG = {
     "DISABLE_PANELS": [

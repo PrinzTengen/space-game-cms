@@ -24,7 +24,10 @@ def main():
     current_path = Path(__file__).parent.resolve()
     sys.path.append(str(current_path / "space_game"))
 
-    execute_from_command_line(sys.argv)
+    from space_game.control.audit import command_scope  # noqa: PLC0415
+
+    with command_scope(sys.argv):
+        execute_from_command_line(sys.argv)
 
 
 if __name__ == "__main__":

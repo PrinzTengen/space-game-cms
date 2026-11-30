@@ -28,17 +28,49 @@ class Upload(models.Model):
 
 
 class AuditEvent(models.Model):
+    SOURCES = [
+        ("admin", "Admin / CMS editor"),
+        ("mcp", "MCP"),
+        ("api", "REST API"),
+        ("web", "Website"),
+        ("cli", "Shell / command"),
+        ("system", "System"),
+    ]
+    ACTIONS = [
+        ("tool", "MCP tool"),
+        ("create", "Created"),
+        ("update", "Changed"),
+        ("delete", "Deleted"),
+        ("login", "Login"),
+        ("logout", "Logout"),
+        ("login_failed", "Failed login"),
+        ("denied", "Permission denied"),
+    ]
+
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
         on_delete=models.SET_NULL,
     )
-    tool = models.CharField(max_length=80)
-    target = models.CharField(max_length=255)
-    created = models.DateTimeField(auto_now_add=True)
+    actor_name = models.CharField(max_length=255, blank=True)
+    source = models.CharField(max_length=10, choices=SOURCES, default="system")
+    client = models.CharField(max_length=120, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    request_id = models.CharField(max_length=32, blank=True, db_index=True)
+    action = models.CharField(max_length=20, choices=ACTIONS, default="tool")
+    tool = models.CharField(max_length=80, blank=True)
+    target = models.CharField(max_length=255, blank=True)
+    model = models.CharField(max_length=100, blank=True, db_index=True)
+    object_id = models.CharField(max_length=64, blank=True)
+    object_repr = models.CharField(max_length=255, blank=True)
+    changes = models.JSONField(default=dict, blank=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        ordering = ["-created"]
+        ordering = ["-created", "-id"]
 
     def __str__(self):
-        return f"{self.tool}: {self.target}"
+        what = self.tool or f"{self.action} {self.model}".strip()
+        return (
+            f"{self.actor_name or 'system'}: {what} {self.object_repr or self.target}"
+        )

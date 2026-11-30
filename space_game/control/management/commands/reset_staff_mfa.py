@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from space_game.control.models import AuditEvent
+from space_game.control import audit
 from space_game.control.signals import revoke_management_tokens
 
 
@@ -35,10 +35,14 @@ class Command(BaseCommand):
         ).iterator():
             if session.get_decoded().get("_auth_user_id") == str(user.pk):
                 session.delete()
-        AuditEvent.objects.create(
-            actor=user,
+        audit.record(
+            action="tool",
             tool="server.reset_staff_mfa",
-            target=str(user.pk),
+            target=audit.display_name(user),
+            model="users.user",
+            object_id=user.pk,
+            object_repr=str(user),
+            source="cli",
         )
         self.stdout.write(
             self.style.SUCCESS(
