@@ -17,6 +17,7 @@ from space_game.team import links
 from space_game.team.models import Membership
 from space_game.team.models import Person
 from space_game.team.models import PersonLink
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
 from space_game.team.models import TeamPage
@@ -191,7 +192,13 @@ def test_sections_roles_and_approval_on_the_page(team, team_url, client):
         display_name="Bo Member",
         status=Person.ACTIVE,
         bio_en="Writes shaders <b>fast</b>.",
-        tags=[{"de": "Grafik", "en": "Graphics"}],
+    )
+    member.responsibilities.add(
+        Responsibility.objects.create(
+            key="gfx",
+            label_de="Grafik",
+            label_en="Graphics",
+        ),
     )
     PersonLink.objects.create(
         person=member,
@@ -320,7 +327,7 @@ def test_install_team_imports_contributor_cards_and_attaches_apphook(client):
     person = Person.objects.get(display_name="Mira Keller")
     assert person.status == Person.ACTIVE
     assert Person.objects.get(display_name="Draft Only").status == Person.PENDING
-    assert person.tags == [{"de": "Spielentwicklung", "en": "Game Development"}]
+    assert [r.key for r in person.responsibilities.all()] == ["game"]
     assert list(person.links.values_list("platform", "url")) == [
         ("github", "https://github.com/example"),
     ]
@@ -366,3 +373,25 @@ def test_admin_pages_and_audit(team, client):
         action="update",
         actor=admin_user,
     ).exists()
+
+
+@pytest.mark.django_db
+def test_toolbar_menu_and_open_review_filter(team, team_url, client):
+    admin_user = UserFactory(is_superuser=True, is_staff=True)
+    client.force_login(admin_user)
+    html = client.get(team_url + "?toolbar_on").content.decode()
+    assert "Team-Seite" in html
+    assert "Titel, Bild und SEO" in html
+    assert reverse("admin:team_teampage_change", args=[team[0].pk]) in html
+
+    Person.objects.create(display_name="Waiting")
+    live = Person.objects.create(display_name="Live", status=Person.ACTIVE)
+    Person.objects.create(
+        display_name="Changed",
+        status=Person.ACTIVE,
+        pending_changes={"bio_de": "Neu"},
+    )
+    response = client.get(reverse("admin:team_person_changelist") + "?review=open")
+    names = [person.display_name for person in response.context["cl"].result_list]
+    assert sorted(names) == ["Changed", "Waiting"]
+    assert live.display_name not in names

@@ -22,6 +22,7 @@ urlpatterns = [
         route(f"people/{REF}/{action}", views.ReviewView, action, action=action)
         for action in ("approve", "reject", "hide", "restore")
     ],
+    route(f"people/{REF}/claim", views.ClaimView, "claim"),
     route(f"people/{REF}/memberships", views.MembershipsView, "memberships"),
     route(
         rf"people/{REF}/memberships/(?P<section>[A-Za-z0-9_-]{{1,50}})",
@@ -41,6 +42,12 @@ urlpatterns = [
     route("page", views.PageView, "page"),
     route("page/hero-image", views.HeroImageView, "hero-image"),
     route("page/preview", views.PreviewView, "preview"),
+    route("responsibilities", views.ResponsibilitiesView, "responsibilities"),
+    route(
+        f"responsibilities/{KEY}",
+        views.ResponsibilityView,
+        "responsibility",
+    ),
     route("platforms", views.PlatformsView, "platforms"),
     route("limits", views.LimitsView, "limits"),
     route("links/check", views.LinkCheckView, "links-check"),

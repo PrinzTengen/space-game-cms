@@ -13,7 +13,7 @@ def card(person, language):
         "person": person,
         "name": person.display_name,
         "bio": person.text("bio", language),
-        "tags": person.localized_tags(language),
+        "tags": person.localized_responsibilities(language),
         "image": person.image if person.shows_image else None,
         "links": [(link.label, link.url) for link in person.links.all()],
     }
@@ -25,7 +25,7 @@ def team_sections(page, language):
     memberships = (
         Membership.objects.filter(section__in=sections, person__status=Person.ACTIVE)
         .select_related("person__image", "role")
-        .prefetch_related("person__links")
+        .prefetch_related("person__links", "person__responsibilities")
     )
     by_section = defaultdict(list)
     for membership in memberships:
@@ -33,7 +33,7 @@ def team_sections(page, language):
     orphans = list(
         Person.objects.filter(status=Person.ACTIVE, memberships__isnull=True)
         .select_related("image")
-        .prefetch_related("links"),
+        .prefetch_related("links", "responsibilities"),
     )
 
     result = []

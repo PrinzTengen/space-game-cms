@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db import models
 from django.db import transaction
+from django.utils import timezone
 from django.utils.text import slugify
 
 from space_game.team import images
@@ -17,9 +18,11 @@ from space_game.team import links
 from space_game.team.errors import merged
 from space_game.team.errors import team_error
 from space_game.team.events import emit
+from space_game.team.models import MAX_RESPONSIBILITIES
 from space_game.team.models import Membership
 from space_game.team.models import Person
 from space_game.team.models import PersonLink
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
 from space_game.team.models import TeamPage
@@ -27,10 +30,14 @@ from space_game.team.serialize import PAGE_TEXT_FIELDS
 from space_game.team.serialize import page_data
 from space_game.team.serialize import person_data
 from space_game.team.serialize import person_ref
+from space_game.team.serialize import person_values
+from space_game.team.serialize import responsibility_data
 from space_game.team.serialize import section_data
 
-SELF_FIELDS = {"display_name", "bio_de", "bio_en", "links"}
-ADMIN_PERSON_FIELDS = SELF_FIELDS | {"discord_id", "discord_name", "tags"}
+SELF_FIELDS = {"display_name", "bio_de", "bio_en", "links", "responsibilities"}
+ADMIN_PERSON_FIELDS = SELF_FIELDS | {"discord_id", "discord_name"}
+PENDING_TEXT = ("display_name", "bio_de", "bio_en")
+RESPONSIBILITY_INPUT = {"key", "label_de", "label_en", "order", "active"}
 SECTION_INPUT = {
     "key",
     "title_de",
@@ -130,15 +137,24 @@ def _discord_id(value, field="discord_id"):
     return value or None
 
 
-def _tags(value):
-    if not isinstance(value, list) or not all(
-        isinstance(tag, dict)
-        and set(tag) <= {"de", "en"}
-        and all(isinstance(text, str) and len(text) <= 40 for text in tag.values())  # noqa: PLR2004
-        for tag in value
-    ):
-        raise team_error("invalid_value", field="tags")
-    return [{key: text.strip() for key, text in tag.items()} for tag in value][:8]
+def _responsibilities(value, field="responsibilities"):
+    if not isinstance(value, list) or not all(isinstance(key, str) for key in value):
+        raise team_error("invalid_type", field=field, expected="[…]")
+    keys = list(dict.fromkeys(key.strip() for key in value if key.strip()))
+    if len(keys) > MAX_RESPONSIBILITIES:
+        raise team_error(
+            "too_many_responsibilities",
+            field=field,
+            max=MAX_RESPONSIBILITIES,
+        )
+    found = {
+        item.key: item
+        for item in Responsibility.objects.filter(key__in=keys, active=True)
+    }
+    missing = [key for key in keys if key not in found]
+    if missing:
+        raise team_error("responsibility_not_found", field=field, key=missing[0])
+    return [found[key] for key in keys]
 
 
 def _links(value):
@@ -174,17 +190,18 @@ def get_person(ref):
 
 
 def _apply_person(person, data, fields):  # noqa: C901
+    """Set fields on person; returns (links, responsibilities), each or None."""
     _check_keys(data, fields)
-    cleaned_links = None
+    cleaned_links = cleaned_responsibilities = None
     errors = []
     plain = ["display_name", "bio_de", "bio_en", "discord_name"]
     try:
         assign(person, data, [name for name in plain if name in fields])
     except ValidationError as error:
         errors.append(error)
-    if "tags" in data:
+    if "responsibilities" in data:
         try:
-            person.tags = _tags(data["tags"])
+            cleaned_responsibilities = _responsibilities(data["responsibilities"])
         except ValidationError as error:
             errors.append(error)
     if "discord_id" in data:
@@ -207,8 +224,15 @@ def _apply_person(person, data, fields):  # noqa: C901
         .exists()
     ):
         raise team_error("discord_id_taken", field="discord_id")
-    full_clean(person, exclude=["image", "slug"])
-    return cleaned_links
+    full_clean(person, exclude=["image", "pending_image", "slug"])
+    return cleaned_links, cleaned_responsibilities
+
+
+def _save_relations(person, cleaned_links, cleaned_responsibilities):
+    if cleaned_links is not None:
+        _replace_links(person, cleaned_links)
+    if cleaned_responsibilities is not None:
+        person.responsibilities.set(cleaned_responsibilities)
 
 
 def _new_person_status(person):
@@ -230,29 +254,120 @@ def _join_default_section(person):
         )
 
 
+# Changes to a live profile -------------------------------------------------
+
+
+def _stage_changes(person, data):
+    """Validate an edit of a live profile and keep it in pending_changes."""
+    proposed = {**person_values(person), **person.pending_changes}
+    scratch = Person(pk=person.pk, discord_id=person.discord_id)
+    for name in PENDING_TEXT:
+        setattr(scratch, name, proposed[name])
+    cleaned_links, cleaned_responsibilities = _apply_person(
+        scratch,
+        data,
+        SELF_FIELDS,
+    )
+    new = {name: getattr(scratch, name) for name in PENDING_TEXT}
+    new["links"] = (
+        [list(item) for item in cleaned_links]
+        if cleaned_links is not None
+        else proposed["links"]
+    )
+    new["responsibilities"] = (
+        [item.key for item in cleaned_responsibilities]
+        if cleaned_responsibilities is not None
+        else proposed["responsibilities"]
+    )
+    current = person_values(person)
+    person.pending_changes = {
+        name: value for name, value in new.items() if value != current[name]
+    }
+
+
+def _mark_submitted(person):
+    person.changes_submitted_at = timezone.now()
+    person.reviewing_by, person.reviewing_at = "", None
+
+
+def _apply_pending(person):
+    changes = person.pending_changes or {}
+    for name in PENDING_TEXT:
+        if name in changes:
+            setattr(person, name, changes[name])
+    if "links" in changes:
+        _replace_links(person, [tuple(item) for item in changes["links"]])
+    if "responsibilities" in changes:
+        person.responsibilities.set(
+            Responsibility.objects.filter(key__in=changes["responsibilities"]),
+        )
+    if person.pending_image_source:
+        old = person.image if person.image_source != "none" else None
+        new = person.pending_image if person.pending_image_source != "none" else None
+        person.image, person.image_source = new, person.pending_image_source
+        if old is not None and old.pk != person.image_id:
+            images.discard(old)
+    _clear_pending(person, discard_image=False)
+
+
+def _clear_pending(person, *, discard_image=True):
+    if discard_image and person.pending_image_id:
+        images.discard(person.pending_image)
+    person.pending_changes = {}
+    person.pending_image, person.pending_image_source = None, ""
+    person.changes_submitted_at = None
+
+
+# Profiles -------------------------------------------------------------------
+
+
 @transaction.atomic
 def save_own_profile(discord_id, discord_name, data, actor):
-    """PUT /me: create or update the profile of the acting Discord user."""
+    """PUT /me: create or update the profile of the acting Discord user.
+
+    New and not yet approved profiles change directly (the whole profile is
+    under review). Edits of an approved profile wait in pending_changes; the
+    live version stays on the page until an admin approves them.
+    """
     person = Person.objects.filter(discord_id=discord_id).first()
     created = person is None
     if created:
         person = Person(discord_id=discord_id)
         _new_person_status(person)
     person.discord_name = discord_name[:100]
-    cleaned_links = _apply_person(person, data, SELF_FIELDS)
-    resubmitted = person.status == Person.REJECTED
-    if resubmitted:
-        person.status = Person.PENDING
-    person.save()
-    if cleaned_links is not None:
-        _replace_links(person, cleaned_links)
-    if created:
-        _join_default_section(person)
+    resubmitted = False
+    if person.is_live:
+        before = person.pending_changes
+        _stage_changes(person, data)
+        if person.pending_changes != before:
+            _mark_submitted(person)
+        person.save()
+    else:
+        cleaned_links, cleaned_responsibilities = _apply_person(
+            person,
+            data,
+            SELF_FIELDS,
+        )
+        if (
+            created
+            and not cleaned_responsibilities
+            and Responsibility.objects.filter(active=True).exists()
+        ):
+            raise team_error("required", field="responsibilities")
+        resubmitted = person.status == Person.REJECTED
+        if resubmitted:
+            person.status = Person.PENDING
+            person.reviewing_by, person.reviewing_at = "", None
+        person.save()
+        _save_relations(person, cleaned_links, cleaned_responsibilities)
+        if created:
+            _join_default_section(person)
     emit(
         "person.created" if created else "person.updated",
         actor,
         person=person_data(person),
         resubmitted=resubmitted,
+        review=person.review_kind,
         changed=sorted(data),
     )
     return person, created
@@ -263,31 +378,37 @@ def create_person(data, actor):
     """Admin: add someone, e.g. without a Discord account."""
     status = data.pop("status", None) if isinstance(data, dict) else None
     person = Person()
-    cleaned_links = _apply_person(person, data, ADMIN_PERSON_FIELDS)
+    cleaned = _apply_person(person, data, ADMIN_PERSON_FIELDS)
     if status is not None:
         if status not in dict(Person.STATUSES):
             raise team_error("invalid_value", field="status")
         person.status = status
         person.reviewed_by = actor.review_label
     person.save()
-    if cleaned_links is not None:
-        _replace_links(person, cleaned_links)
+    _save_relations(person, *cleaned)
     _join_default_section(person)
-    emit("person.created", actor, person=person_data(person), resubmitted=False)
+    emit(
+        "person.created",
+        actor,
+        person=person_data(person),
+        resubmitted=False,
+        review=person.review_kind,
+    )
     return person
 
 
 @transaction.atomic
 def update_person(person, data, actor):
-    cleaned_links = _apply_person(person, data, ADMIN_PERSON_FIELDS)
+    """Admin: change the live profile directly."""
+    cleaned = _apply_person(person, data, ADMIN_PERSON_FIELDS)
     person.save()
-    if cleaned_links is not None:
-        _replace_links(person, cleaned_links)
+    _save_relations(person, *cleaned)
     emit(
         "person.updated",
         actor,
         person=person_data(person),
         resubmitted=False,
+        review=person.review_kind,
         changed=sorted(data),
     )
     return person
@@ -297,8 +418,10 @@ def update_person(person, data, actor):
 def delete_person(person, actor):
     ref = person_ref(person)
     image = person.image if person.image_source != "none" else None
+    pending = person.pending_image
     person.delete()
     images.discard(image)
+    images.discard(pending)
     emit("person.deleted", actor, person=ref)
 
 
@@ -311,16 +434,45 @@ REVIEW = {
 
 
 @transaction.atomic
+def claim_review(person, actor):
+    """An admin takes the open review (button "Ich prüfe das")."""
+    kind = person.review_kind
+    if kind is None:
+        raise team_error("nothing_to_review")
+    person.reviewing_by = actor.review_label
+    person.reviewing_at = timezone.now()
+    person.save()
+    emit("person.review_started", actor, person=person_data(person), kind=kind)
+    return person
+
+
+@transaction.atomic
 def review(person, action, actor, note="", memberships=None):
+    """Approve or reject the open review (new profile or changes), hide, restore.
+
+    Rejecting changes keeps the live profile and drops the changes.
+    """
     status, event_type = REVIEW[action]
     if action == "restore" and person.status not in {Person.HIDDEN, Person.REJECTED}:
         raise team_error("invalid_status", status=person.status)
     if not isinstance(note, str) or len(note) > 300:  # noqa: PLR2004
         raise team_error("too_long", field="reason", max=300)
+    note = note.strip()
+    kind = person.review_kind
     if memberships is not None:
         _set_memberships(person, memberships)
-    person.review(status, by=actor.review_label, note=note.strip())
-    emit(event_type, actor, person=person_data(person), note=note.strip())
+    if action == "approve" and person.has_pending_changes:
+        _apply_pending(person)
+    if action == "reject" and kind == "changes":
+        _clear_pending(person)
+        person.reviewing_by, person.reviewing_at = "", None
+        person.reviewed_by = actor.review_label
+        person.reviewed_at = timezone.now()
+        person.review_note = note
+        person.save()
+    else:
+        person.review(status, by=actor.review_label, note=note)
+    emit(event_type, actor, person=person_data(person), note=note, kind=kind)
     return person
 
 
@@ -405,41 +557,110 @@ def remove_membership(person, section_key, actor):
 
 
 @transaction.atomic
-def set_person_image(person, source, upload, actor):
+def set_person_image(person, source, upload, actor, *, direct=False):
+    """New image; for a live profile it waits for review unless direct."""
     if source not in {"upload", "discord"}:
         raise team_error("image_source", field="source")
-    picture = images.portrait(upload)
-    old = person.image if person.image_source != "none" else None
-    person.image = images.store(picture, person.display_name, person.display_name)
-    person.image_source = source
+    stored = images.store(
+        images.portrait(upload),
+        person.display_name,
+        person.display_name,
+    )
+    if person.is_live and not direct:
+        images.discard(person.pending_image)
+        person.pending_image, person.pending_image_source = stored, source
+        _mark_submitted(person)
+    else:
+        old = person.image if person.image_source != "none" else None
+        person.image, person.image_source = stored, source
+        if old is not None and old.pk != stored.pk:
+            images.discard(old)
     person.save()
-    if old is not None and old.pk != person.image_id:
-        images.discard(old)
     emit(
         "person.updated",
         actor,
         person=person_data(person),
         resubmitted=False,
+        review=person.review_kind,
         changed=["image"],
     )
     return person
 
 
 @transaction.atomic
-def clear_person_image(person, actor):
-    old = person.image if person.image_source != "none" else None
-    person.image = None
-    person.image_source = "none"
+def clear_person_image(person, actor, *, direct=False):
+    """No image (person icon); for a live profile it waits for review."""
+    if person.is_live and not direct:
+        images.discard(person.pending_image)
+        person.pending_image = None
+        person.pending_image_source = "none" if person.image_source != "none" else ""
+        if person.pending_image_source:
+            _mark_submitted(person)
+    else:
+        old = person.image if person.image_source != "none" else None
+        person.image, person.image_source = None, "none"
+        images.discard(old)
     person.save()
-    images.discard(old)
     emit(
         "person.updated",
         actor,
         person=person_data(person),
         resubmitted=False,
+        review=person.review_kind,
         changed=["image"],
     )
     return person
+
+
+# ---------------------------------------------------------------------------
+# Responsibilities
+# ---------------------------------------------------------------------------
+
+
+def get_responsibility(key):
+    item = Responsibility.objects.filter(key=key).first()
+    if item is None:
+        raise team_error("not_found", what=f"Responsibility {key}")
+    return item
+
+
+@transaction.atomic
+def create_responsibility(data, actor):
+    _check_keys(data, RESPONSIBILITY_INPUT)
+    item = Responsibility()
+    item.key = _slug_key(data, item, "label")
+    if "order" not in data:
+        last = Responsibility.objects.order_by("-order").first()
+        item.order = last.order + 1 if last else 0
+    assign(item, data, RESPONSIBILITY_INPUT - {"key"})
+    full_clean(item)
+    _save_unique(item, item.key)
+    emit("responsibility.created", actor, responsibility=responsibility_data(item))
+    return item
+
+
+@transaction.atomic
+def update_responsibility(item, data, actor):
+    _check_keys(data, RESPONSIBILITY_INPUT)
+    old_key = item.key
+    item.key = _slug_key(data, item, "label")
+    assign(item, data, RESPONSIBILITY_INPUT - {"key"})
+    full_clean(item)
+    _save_unique(item, item.key)
+    emit(
+        "responsibility.updated",
+        actor,
+        responsibility=responsibility_data(item),
+        previous_key=old_key,
+    )
+    return item
+
+
+@transaction.atomic
+def delete_responsibility(item, actor):
+    key = item.key
+    item.delete()  # cards lose the tag
+    emit("responsibility.deleted", actor, responsibility={"key": key})
 
 
 # ---------------------------------------------------------------------------

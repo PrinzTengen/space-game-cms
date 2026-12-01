@@ -40,7 +40,9 @@ from space_game.team.api.auth import discord_actor
 from space_game.team.errors import entries
 from space_game.team.errors import team_error
 from space_game.team.models import BIO_MAX
+from space_game.team.models import MAX_RESPONSIBILITIES
 from space_game.team.models import Person
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import TeamEvent
 from space_game.team.models import TeamPage
@@ -53,7 +55,13 @@ NOT_FOUND_CODES = {
     "section_not_found",
     "role_not_found",
 }
-CONFLICT_CODES = {"key_taken", "discord_id_taken", "default_section", "invalid_status"}
+CONFLICT_CODES = {
+    "key_taken",
+    "discord_id_taken",
+    "default_section",
+    "invalid_status",
+    "nothing_to_review",
+}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_EVENTS = 500
 MAX_PEOPLE = 200
@@ -163,7 +171,7 @@ class TeamApiView(APIView):
         )
 
     def body(self, request, *, list_key=None):
-        if not int(request.META.get("CONTENT_LENGTH") or 0):
+        if not int(request.headers.get("content-length") or 0):
             return {}  # e.g. POST /approve without a body
         data = request.data
         if isinstance(data, QueryDict):
@@ -265,12 +273,23 @@ class PeopleView(TeamApiView):
             OpenApiParameter("status", str),
             OpenApiParameter("section", str),
             OpenApiParameter("q", str),
+            OpenApiParameter("review", str, description="open: waiting for review"),
             OpenApiParameter("limit", int),
             OpenApiParameter("offset", int),
         ],
     )
     def get(self, request):
-        people = Person.objects.prefetch_related("links").order_by("display_name")
+        people = Person.objects.prefetch_related("links", "responsibilities").order_by(
+            "display_name",
+        )
+        if request.query_params.get("review") == "open":
+            people = people.filter(
+                Q(status=Person.PENDING)
+                | (
+                    Q(status__in=[Person.ACTIVE, Person.HIDDEN])
+                    & (~Q(pending_changes={}) | ~Q(pending_image_source=""))
+                ),
+            )
         state = request.query_params.get("status")
         if state:
             if state not in dict(Person.STATUSES):
@@ -351,6 +370,13 @@ class ReviewView(TeamApiView):
         return self.person_response(person)
 
 
+class ClaimView(TeamApiView):
+    @doc("Take the open review (Ich prüfe das)")
+    def post(self, request, ref):
+        person = services.claim_review(services.get_person(ref), self.actor)
+        return self.person_response(person)
+
+
 class MembershipsView(TeamApiView):
     @doc("Replace all memberships", body=True)
     def put(self, request, ref):
@@ -392,12 +418,17 @@ class PersonImageView(TeamApiView):
             request.data.get("source", "upload"),
             request.FILES.get("image"),
             self.actor,
+            direct=True,
         )
         return self.person_response(person)
 
     @doc("Remove a person's image")
     def delete(self, request, ref):
-        person = services.clear_person_image(services.get_person(ref), self.actor)
+        person = services.clear_person_image(
+            services.get_person(ref),
+            self.actor,
+            direct=True,
+        )
         return self.person_response(person)
 
 
@@ -575,6 +606,50 @@ class PreviewView(TeamApiView):
 # ---------------------------------------------------------------------------
 
 
+class ResponsibilitiesView(TeamApiView):
+    """GET for every key (the bot fills its select); changes need team:admin."""
+
+    @property
+    def required_scope(self):
+        return None if self.request.method in SAFE_METHODS else ADMIN
+
+    @doc("Responsibilities to choose from", parameters=[OpenApiParameter("all", bool)])
+    def get(self, request):
+        items = Responsibility.objects.all()
+        if request.query_params.get("all") not in {"1", "true"}:
+            items = items.filter(active=True)
+        return Response(
+            {
+                "max": MAX_RESPONSIBILITIES,
+                "results": [serialize.responsibility_data(item) for item in items],
+            },
+        )
+
+    @doc("Add a responsibility", body=True)
+    def post(self, request):
+        item = services.create_responsibility(self.body(request), self.actor)
+        return Response(
+            serialize.responsibility_data(item),
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ResponsibilityView(TeamApiView):
+    @doc("Change a responsibility", body=True)
+    def patch(self, request, key):
+        item = services.update_responsibility(
+            services.get_responsibility(key),
+            self.body(request),
+            self.actor,
+        )
+        return Response(serialize.responsibility_data(item))
+
+    @doc("Delete a responsibility (cards lose the tag)")
+    def delete(self, request, key):
+        services.delete_responsibility(services.get_responsibility(key), self.actor)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class PlatformsView(TeamApiView):
     required_scope = None
     discord_user = "never"
@@ -598,8 +673,7 @@ class LimitsView(TeamApiView):
                 "person": {
                     "display_name": Person._meta.get_field("display_name").max_length,  # noqa: SLF001
                     "bio": BIO_MAX,
-                    "tags": 8,
-                    "tag_length": 40,
+                    "responsibilities": MAX_RESPONSIBILITIES,
                 },
                 "links": {
                     "max": links.MAX_LINKS,

@@ -119,6 +119,18 @@ MESSAGES = {
         "Dieses Format wird nicht unterstützt.",
         "This content type is not supported.",
     ),
+    "too_many_responsibilities": (
+        "Wähle höchstens {max} Zuständigkeiten.",
+        "Choose at most {max} responsibilities.",
+    ),
+    "responsibility_not_found": (
+        "Die Zuständigkeit „{key}“ gibt es nicht.",
+        "There is no responsibility “{key}”.",
+    ),
+    "nothing_to_review": (
+        "Für dieses Profil wartet gerade nichts auf Freigabe.",
+        "Nothing is waiting for review on this profile.",
+    ),
     "invalid_status": (
         "Das geht im Status „{status}“ nicht.",
         "Not possible in status “{status}”.",

@@ -229,3 +229,40 @@ inzwischen geändert hat.
 | 4 | CMS | Event-Outbox und Feed; Webhooks mit HMAC-Signatur (standardmäßig aus) |
 | 5 | Bot | Client und Self-Service-Befehle |
 | 6 | Bot | Freigabe-Flow, Admin-Befehle, Event-Poller, Rollen-Sync |
+
+## Erweiterung: Zuständigkeiten, Änderungen mit Prüfung, „Ich prüfe das“
+
+- **Zuständigkeiten** (`Responsibility`): feste Liste, Admins pflegen sie
+  (`GET /responsibilities` mit jedem Key, `POST`, `PATCH/DELETE
+  /responsibilities/{key}` mit `team:admin`). Personen wählen 1 bis 3
+  (`"responsibilities": ["game", "design"]`); beim Anlegen Pflicht. Sie
+  erscheinen als Tags auf der Karte. Start-Liste aus den alten Karten:
+  Moderation, Webentwicklung, Spielentwicklung, Game Design, Community,
+  Barrierefreiheit.
+- **Änderungen an freigegebenen Profilen** (`active`/`hidden`) gehen nicht
+  sofort online. `PUT /me`, `PUT /me/image` und `DELETE /me/image` legen sie in
+  `pending_changes` ab; die Antwort zeigt sie als `{"feld": {"old", "new"}}`.
+  `approve` übernimmt sie (ein neues Bild ersetzt dann das alte), `reject`
+  verwirft sie, die Live-Version bleibt. Neue, noch nicht freigegebene Profile
+  ändern sich weiterhin direkt.
+- `review` in jeder Person: `kind` (`profile`, `changes` oder `null`),
+  `reviewing_by`, `reviewing_at`, `submitted_at`.
+- `POST /people/{ref}/claim`: ein Admin übernimmt die offene Prüfung (409
+  `nothing_to_review`, wenn nichts offen ist). Event `person.review_started`
+  mit `kind`.
+- `GET /people?review=open`: alle offenen Prüfungen (für den Abgleich nach
+  einem Neustart des Bots).
+- `person.approved`/`person.rejected` tragen `kind`, damit der Bot „Profil
+  online“ und „Änderungen online“ unterscheiden kann. `person.created`/
+  `person.updated` tragen `review`.
+- Admin-Änderungen (`PATCH /people/{ref}`, `PUT /people/{ref}/image`) wirken
+  direkt.
+
+## Bot: Profile (umgesetzt)
+
+`/create-profile`, `/edit-profile`, `/my-profile` nur im Kanal
+`PROFILE_CHANNEL_ID`. Prüfung in `PROFILE_REVIEW_CHANNEL_ID` mit Freigeben,
+Ablehnen (Grund optional) und „Ich prüfe das“; Ping an `TEAM_ADMIN_ROLE_IDS`.
+Direktnachricht bei eingereicht, in Prüfung, online, abgelehnt. Env:
+`TEAM_ENABLED`, `CMS_API_URL`, `CMS_API_KEY`, `PROFILE_CHANNEL_ID`,
+`PROFILE_REVIEW_CHANNEL_ID`, `TEAM_ADMIN_ROLE_IDS`, `TEAM_POLL_SECONDS`.

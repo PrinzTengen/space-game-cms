@@ -153,6 +153,7 @@ def test_own_profile_lifecycle_with_review_and_audit(bot, team, client):
         {
             "display_name": "Mira Keller",
             "bio_de": "Baut Shader.",
+            "responsibilities": ["game", "design"],
             "links": [
                 {"text": "Instagram https://instagram.com/mira"},
                 {"platform": "github", "value": "@mira"},
@@ -218,7 +219,7 @@ def test_own_profile_lifecycle_with_review_and_audit(bot, team, client):
 
 @pytest.mark.django_db
 def test_images_are_cropped_cleaned_and_replaceable(bot, team, monkeypatch):
-    bot("put", "/me", {"display_name": "Mira"})
+    bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
     response = bot("put", "/me/image", {"source": "discord"}, files={"image": png()})
     assert response.status_code == HTTPStatus.OK, response.json()
     data = response.json()["image"]
@@ -261,7 +262,7 @@ def test_images_are_cropped_cleaned_and_replaceable(bot, team, monkeypatch):
 
 @pytest.mark.django_db
 def test_admin_manages_people_and_memberships(bot, team):
-    bot("put", "/me", {"display_name": "Mira"})
+    bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
     created = bot("post", "/people", {"display_name": "Hand Made", "status": "active"})
     assert created.status_code == HTTPStatus.CREATED
     slug = created.json()["slug"]
@@ -294,7 +295,7 @@ def test_admin_manages_people_and_memberships(bot, team):
     response = bot(
         "patch",
         f"/people/{slug}",
-        {"tags": [{"de": "Moderation", "en": "Moderation"}]},
+        {"responsibilities": ["moderation"]},
         user=ADMIN,
         **{"If-Match": '"stale"'},
     )
@@ -302,11 +303,11 @@ def test_admin_manages_people_and_memberships(bot, team):
     response = bot(
         "patch",
         f"/people/{slug}",
-        {"tags": [{"de": "Moderation", "en": "Moderation"}]},
+        {"responsibilities": ["moderation"]},
         user=ADMIN,
         **{"If-Match": person.headers["ETag"]},
     )
-    assert response.json()["tags"] == [{"de": "Moderation", "en": "Moderation"}]
+    assert [r["key"] for r in response.json()["responsibilities"]] == ["moderation"]
     hidden = bot("post", f"/people/{slug}/hide", user=ADMIN)
     assert hidden.json().get("status") == "hidden", hidden.json()
     assert bot("post", f"/people/{slug}/restore", user=ADMIN).json()["status"] == (
@@ -460,16 +461,19 @@ def test_event_feed_pages_and_reports_latest(bot, team):
 @pytest.mark.django_db
 def test_changes_per_discord_user_are_rate_limited(bot, team, settings):
     settings.TEAM_API_RATES = {"key": "100/min", "discord_user": "2/min"}
-    bot("put", "/me", {"display_name": "Mira"})
-    bot("put", "/me", {"display_name": "Mira"})
-    response = bot("put", "/me", {"display_name": "Mira"})
+    bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
+    bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
+    response = bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
     assert response.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert response.json()["error"]["code"] == "rate_limited"
     assert int(response.headers["Retry-After"]) > 0
     assert bot("get", "/me").status_code == HTTPStatus.OK  # reads are not limited
-    assert bot("put", "/me", {"display_name": "Ada"}, user=ADMIN).status_code == (
-        HTTPStatus.CREATED
-    )
+    assert bot(
+        "put",
+        "/me",
+        {"display_name": "Ada", "responsibilities": ["web"]},
+        user=ADMIN,
+    ).status_code == (HTTPStatus.CREATED)
 
 
 @pytest.mark.django_db

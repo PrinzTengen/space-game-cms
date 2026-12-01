@@ -13,11 +13,14 @@ from django.core.management.base import BaseCommand
 from django.core.management.base import CommandError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from space_game.team import links
+from space_game.team.models import MAX_RESPONSIBILITIES
 from space_game.team.models import Membership
 from space_game.team.models import Person
 from space_game.team.models import PersonLink
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
 from space_game.team.models import TeamPage
@@ -163,7 +166,6 @@ class Command(BaseCommand):
                 bio_en=config.get("bio_en", ""),
                 image=image if getattr(image, "pk", None) else None,
                 image_source="upload" if getattr(image, "pk", None) else "none",
-                tags=self.tags_of(card),
                 # Cards that were only in a draft were never public: review them.
                 status=Person.ACTIVE if published else Person.PENDING,
                 reviewed_by="install_team" if published else "",
@@ -186,13 +188,17 @@ class Command(BaseCommand):
                     url=url,
                     order=order,
                 )
+            person.responsibilities.set(
+                self.responsibilities_of(card)[:MAX_RESPONSIBILITIES],
+            )
             Membership.objects.create(person=person, section=section, role=role)
             imported += 1
         return imported
 
     @staticmethod
-    def tags_of(card):
-        tags = []
+    def responsibilities_of(card):
+        """Role children of a card as Responsibility rows (created if new)."""
+        result = []
         for child in card.get_children():
             instance, _ = child.get_plugin_instance()
             if (
@@ -201,11 +207,22 @@ class Command(BaseCommand):
             ):
                 continue
             config = instance.config
-            preset = CONTRIBUTOR_ROLES.get(config.get("preset"), {})
-            tag = {
-                language: config.get(f"label_{language}") or preset.get(language, "")
-                for language in ("de", "en")
-            }
-            if any(tag.values()):
-                tags.append(tag)
-        return tags
+            preset = config.get("preset") or ""
+            labels = CONTRIBUTOR_ROLES.get(preset, {})
+            label_de = config.get("label_de") or labels.get("de", "")
+            label_en = config.get("label_en") or labels.get("en", "")
+            key = (
+                preset
+                if preset in CONTRIBUTOR_ROLES
+                and not (config.get("label_de") or config.get("label_en"))
+                else slugify(label_en or label_de)[:40]
+            )
+            if not key:
+                continue
+            item, _ = Responsibility.objects.get_or_create(
+                key=key,
+                defaults={"label_de": label_de or label_en, "label_en": label_en},
+            )
+            if item not in result:
+                result.append(item)
+        return result

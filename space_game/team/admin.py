@@ -2,6 +2,8 @@ from django import forms
 from django.contrib import admin
 from django.contrib import messages
 from django.db.models import Count
+from django.db.models import Q
+from django.utils.html import format_html_join
 
 from space_game.control.audit import display_name
 from space_game.team import services
@@ -11,15 +13,22 @@ from space_game.team.models import BotApiKey
 from space_game.team.models import Membership
 from space_game.team.models import Person
 from space_game.team.models import PersonLink
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
 from space_game.team.models import TeamEvent
 from space_game.team.models import TeamPage
+from space_game.team.serialize import pending_data
 from space_game.team.serialize import person_data
 
 
 def actor_of(request):
     return Actor(name=display_name(request.user))
+
+
+def _short(value):
+    text = str(value) if not isinstance(value, str) else value
+    return text if len(text) <= 160 else text[:160] + "…"  # noqa: PLR2004
 
 
 class PersonLinkInline(admin.TabularInline):
@@ -34,6 +43,27 @@ class MembershipInline(admin.TabularInline):
     fields = ["section", "role", "order"]
 
 
+class OpenReviewFilter(admin.SimpleListFilter):
+    """New profiles and changes waiting for an admin."""
+
+    title = "review"
+    parameter_name = "review"
+
+    def lookups(self, request, model_admin):
+        return [("open", "Waiting for review")]
+
+    def queryset(self, request, queryset):
+        if self.value() != "open":
+            return queryset
+        return queryset.filter(
+            Q(status=Person.PENDING)
+            | (
+                Q(status__in=[Person.ACTIVE, Person.HIDDEN])
+                & (~Q(pending_changes={}) | ~Q(pending_image_source=""))
+            ),
+        )
+
+
 @admin.register(Person)
 class PersonAdmin(admin.ModelAdmin):
     list_display = [
@@ -41,27 +71,85 @@ class PersonAdmin(admin.ModelAdmin):
         "status",
         "discord_name",
         "sections",
-        "image_source",
+        "open_review",
         "updated",
     ]
-    list_filter = ["status", "image_source", "memberships__section"]
+    list_filter = [
+        OpenReviewFilter,
+        "status",
+        "image_source",
+        "memberships__section",
+        "responsibilities",
+    ]
     search_fields = ["display_name", "discord_name", "discord_id", "bio_de", "bio_en"]
-    readonly_fields = ["slug", "reviewed_by", "reviewed_at", "created", "updated"]
+    readonly_fields = [
+        "slug",
+        "reviewed_by",
+        "reviewed_at",
+        "reviewing_by",
+        "reviewing_at",
+        "pending_summary",
+        "created",
+        "updated",
+    ]
+    filter_horizontal = ["responsibilities"]
     inlines = [PersonLinkInline, MembershipInline]
-    actions = ["approve", "hide"]
+    actions = ["approve", "reject", "hide"]
     fieldsets = [
-        (None, {"fields": ["display_name", "status", "bio_de", "bio_en", "tags"]}),
+        (
+            None,
+            {
+                "fields": [
+                    "display_name",
+                    "status",
+                    "bio_de",
+                    "bio_en",
+                    "responsibilities",
+                ],
+            },
+        ),
         ("Image", {"fields": ["image_source", "image"]}),
         ("Discord", {"fields": ["discord_id", "discord_name"]}),
         (
             "Review",
-            {"fields": ["reviewed_by", "reviewed_at", "review_note", "slug"]},
+            {
+                "fields": [
+                    "pending_summary",
+                    "reviewing_by",
+                    "reviewing_at",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "review_note",
+                    "slug",
+                ],
+            },
         ),
         ("Dates", {"fields": ["created", "updated"]}),
     ]
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("memberships__section")
+
+    @admin.display(description="Open review")
+    def open_review(self, obj):
+        return {"profile": "New profile", "changes": "Changes"}.get(
+            obj.review_kind,
+            "",
+        )
+
+    @admin.display(description="Changes waiting for review")
+    def pending_summary(self, obj):
+        changes = pending_data(obj)
+        if not changes:
+            return "-"
+        return format_html_join(
+            "",
+            "<p><b>{}</b>: {} &rarr; {}</p>",
+            (
+                (name, _short(change["old"]), _short(change["new"]))
+                for name, change in changes.items()
+            ),
+        )
 
     @admin.display(description="Sections")
     def sections(self, obj):
@@ -72,6 +160,12 @@ class PersonAdmin(admin.ModelAdmin):
         for person in queryset:
             services.review(person, "approve", actor_of(request))
         messages.success(request, f"{queryset.count()} profile(s) approved.")
+
+    @admin.action(description="Reject (new profile or changes)")
+    def reject(self, request, queryset):
+        for person in queryset:
+            services.review(person, "reject", actor_of(request))
+        messages.success(request, f"{queryset.count()} review(s) rejected.")
 
     @admin.action(description="Hide from the team page")
     def hide(self, request, queryset):
@@ -238,3 +332,18 @@ class TeamEventAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Responsibility)
+class ResponsibilityAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "key", "label_en", "order", "active", "people_count"]
+    list_editable = ["order", "active"]
+    search_fields = ["key", "label_de", "label_en"]
+    prepopulated_fields = {"key": ["label_en"]}
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(n=Count("people"))
+
+    @admin.display(description="People", ordering="n")
+    def people_count(self, obj):
+        return obj.n

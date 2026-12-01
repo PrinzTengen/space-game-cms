@@ -19,6 +19,7 @@ from filer.fields.image import FilerImageField
 from space_game.team import links
 
 BIO_MAX = 500
+MAX_RESPONSIBILITIES = 3
 LANGUAGES = ("de", "en")
 
 
@@ -177,6 +178,31 @@ class SectionRole(models.Model):
         return localized(self, field, language)
 
 
+class Responsibility(models.Model):
+    """What someone does in the project, shown as a tag on the card.
+
+    People choose up to MAX_RESPONSIBILITIES from this list in the bot, so
+    the tags look the same on every card. Inactive entries stay on cards
+    that have them but can no longer be chosen.
+    """
+
+    key = models.SlugField(max_length=40, unique=True)
+    label_de = models.CharField("Bezeichnung (DE)", max_length=40)
+    label_en = models.CharField("Label (EN)", max_length=40, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        verbose_name_plural = "responsibilities"
+
+    def __str__(self):
+        return self.label_de or self.label_en or self.key
+
+    def text(self, field, language=None):
+        return localized(self, field, language)
+
+
 class Person(models.Model):
     PENDING, ACTIVE, HIDDEN, REJECTED = "pending", "active", "hidden", "rejected"
     STATUSES = [
@@ -222,15 +248,32 @@ class Person(models.Model):
         choices=IMAGE_SOURCES,
         default="none",
     )
-    tags = models.JSONField(
-        default=list,
+    responsibilities = models.ManyToManyField(
+        Responsibility,
         blank=True,
-        help_text='Chips on the card: [{"de": "Moderation", "en": "Moderation"}].',
+        related_name="people",
     )
     status = models.CharField(max_length=10, choices=STATUSES, default=PENDING)
     reviewed_by = models.CharField(max_length=150, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=300, blank=True)
+    # Changes to a live profile wait here until an admin approves them.
+    pending_changes = models.JSONField(default=dict, blank=True)
+    pending_image = FilerImageField(
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    pending_image_source = models.CharField(
+        max_length=10,
+        choices=IMAGE_SOURCES,
+        blank=True,
+    )
+    changes_submitted_at = models.DateTimeField(null=True, blank=True)
+    # The admin who took the open review ("Ich prüfe das").
+    reviewing_by = models.CharField(max_length=150, blank=True)
+    reviewing_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -253,25 +296,33 @@ class Person(models.Model):
     def text(self, field, language=None):
         return localized(self, field, language)
 
-    def clean(self):
-        tags = self.tags or []
-        if not isinstance(tags, list) or not all(
-            isinstance(tag, dict) and set(tag) <= {"de", "en"} for tag in tags
-        ):
-            raise ValidationError(
-                {"tags": 'Use a list like [{"de": "Moderation", "en": "Moderation"}].'},
-            )
+    @property
+    def is_live(self):
+        """Approved once: edits wait for review instead of applying."""
+        return self.status in {self.ACTIVE, self.HIDDEN}
+
+    @property
+    def has_pending_changes(self):
+        return bool(self.pending_changes) or bool(self.pending_image_source)
+
+    @property
+    def review_kind(self):
+        """'profile' (new profile), 'changes' (edit of a live one) or None."""
+        if self.status == self.PENDING:
+            return "profile"
+        if self.is_live and self.has_pending_changes:
+            return "changes"
+        return None
 
     @property
     def shows_image(self):
         return self.image_source != "none" and self.image_id is not None
 
-    def localized_tags(self, language=None):
-        return [
-            localized_tag for tag in self.tags if (localized_tag := _tag(tag, language))
-        ]
+    def localized_responsibilities(self, language=None):
+        return [item.text("label", language) for item in self.responsibilities.all()]
 
     def review(self, status, by="", note=""):
+        self.reviewing_by, self.reviewing_at = "", None
         self.status = status
         self.reviewed_by = by[:150]
         self.reviewed_at = timezone.now()
@@ -285,11 +336,6 @@ class Person(models.Model):
                     section=page.default_section,
                     role=page.default_section.first_role(),
                 )
-
-
-def _tag(tag, language):
-    language = (language or get_language() or "en")[:2]
-    return tag.get(language) or tag.get("en") or tag.get("de") or ""
 
 
 class PersonLink(models.Model):

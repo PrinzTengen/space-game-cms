@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from space_game.team import links
 from space_game.team.models import Person
+from space_game.team.models import Responsibility
 
 PAGE_TEXT_FIELDS = [
     f"{name}_{language}"
@@ -81,7 +82,22 @@ def person_data(person):
             person.image if person.shows_image else None,
             person.image_source,
         ),
-        "tags": person.tags,
+        "responsibilities": [
+            responsibility_data(item) for item in person.responsibilities.all()
+        ],
+        "review": {
+            "kind": person.review_kind,
+            "reviewing_by": person.reviewing_by or None,
+            "reviewing_at": (
+                person.reviewing_at.isoformat() if person.reviewing_at else None
+            ),
+            "submitted_at": (
+                person.changes_submitted_at.isoformat()
+                if person.changes_submitted_at
+                else None
+            ),
+        },
+        "pending_changes": pending_data(person),
         "links": [
             {
                 "platform": link.platform,
@@ -111,6 +127,67 @@ def person_data(person):
         "updated": person.updated.isoformat(),
         "etag": etag(person),
     }
+
+
+def responsibility_data(item):
+    return {
+        "key": item.key,
+        "label_de": item.label_de,
+        "label_en": item.label_en,
+        "order": item.order,
+        "active": item.active,
+    }
+
+
+def person_values(person):
+    """The reviewable values of the live profile."""
+    return {
+        "display_name": person.display_name,
+        "bio_de": person.bio_de,
+        "bio_en": person.bio_en,
+        "links": [[link.platform, link.url] for link in person.links.all()],
+        "responsibilities": [item.key for item in person.responsibilities.all()],
+    }
+
+
+def _readable(name, value):
+    if name == "links":
+        return [{"platform": platform, "url": url} for platform, url in value]
+    if name == "responsibilities":
+        labels = dict(
+            Responsibility.objects.filter(key__in=value).values_list(
+                "key",
+                "label_de",
+            ),
+        )
+        return [{"key": key, "label_de": labels.get(key, key)} for key in value]
+    return value
+
+
+def pending_data(person):
+    """Changes waiting for review as {field: {"old", "new"}}, or None."""
+    if not person.has_pending_changes:
+        return None
+    current = person_values(person)
+    fields = {
+        name: {
+            "old": _readable(name, current[name]),
+            "new": _readable(name, value),
+        }
+        for name, value in person.pending_changes.items()
+    }
+    if person.pending_image_source:
+        fields["image"] = {
+            "old": image_data(
+                person.image if person.shows_image else None,
+                person.image_source,
+            ),
+            "new": image_data(
+                person.pending_image if person.pending_image_source != "none" else None,
+                person.pending_image_source,
+            ),
+        }
+    return fields
 
 
 def role_data(role):
