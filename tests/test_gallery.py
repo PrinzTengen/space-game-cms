@@ -207,3 +207,15 @@ def test_install_gallery_preserves_unpublished_cta_changes(gallery_site):
     assert (
         not draft.content.get_placeholders().get(slot="gallery").get_plugins().exists()
     )
+
+
+def test_gallery_thumbnail_strip_follows_stage(gallery_site, client):
+    # Narrow screens stack the thumbnail strip below the stage in source order.
+    html = client.get("/").content.decode()
+    viewer = html.index("data-gallery-viewer")
+    stage = html.index('class="gallery-stage"', viewer)
+    track = html.index("data-gallery-track", stage)
+    sidebar = html.index("data-gallery-sidebar", track)
+    strip = html.index("data-gallery-thumbnails", sidebar)
+    assert viewer < stage < track < sidebar < strip
+    assert html.index("<dialog", viewer) > strip
