@@ -21,10 +21,27 @@
         {% endfor %}
       </ul>
     </nav>
+    {% if sg.links.community %}
+      <div class="sg-footer-group sg-footer-community">
+        <p class="sg-footer-label">{{ sg.t.foot.community }}</p>
+        <ul class="sg-footer-links">
+          {% for label, url in sg.links.community %}
+            <li>
+              <a href="{{ url }}" rel="noopener">{{ label }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
     <div class="sg-footer-bottom">
       <p class="sg-footer-rights">{{ sg.t.foot.rights }}</p>
       <nav class="sg-footer-legal" aria-label="{{ sg.t.foot.legal }}">
         <ul class="sg-footer-links">
+          {% for label, url in sg.links.legal %}
+            <li>
+              <a href="{{ url }}" rel="noopener">{{ label }}</a>
+            </li>
+          {% endfor %}
           <li>
             <button type="button"
                     class="sg-text-button"

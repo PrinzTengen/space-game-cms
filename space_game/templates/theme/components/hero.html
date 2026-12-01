@@ -1,12 +1,32 @@
 {% load static cms_tags %}
 
 <section class="space-hero{% if instance.layout == 'compact' %} space-hero-compact{% endif %}">
-  <img class="hero-image"
-       src="{% if instance.image %}{{ instance.image.url }}{% elif instance.layout == 'compact' %}{% static 'build/design-system/cta-station.png' %}{% else %}{% static 'build/design-system/hero-keyart.png' %}{% endif %}"
-       alt="{{ instance.image_alt }}"
-       width="{% if instance.image %}{{ instance.image.width|floatformat:"0u" }}{% else %}3840{% endif %}"
-       height="{% if instance.image %}{{ instance.image.height|floatformat:"0u" }}{% else %}2160{% endif %}"
-       fetchpriority="high" />
+  {% if instance.image %}
+    <img class="hero-image"
+         src="{{ instance.image.url }}"
+         alt="{{ instance.image_alt }}"
+         width="{{ instance.image.width|floatformat:"0u" }}"
+         height="{{ instance.image.height|floatformat:"0u" }}"
+         fetchpriority="high" />
+  {% elif instance.layout == "compact" %}
+    <img class="hero-image"
+         src="{% static 'build/design-system/cta-station.png' %}"
+         alt="{{ instance.image_alt }}"
+         width="3840"
+         height="2160"
+         fetchpriority="high" />
+  {% else %}
+    {# Default: in-game screenshot of the ring station Scirocco. #}
+    <img class="hero-image"
+         src="{% static 'images/theme/website-bilder/hero-scirocco-2560.webp' %}"
+         srcset="{% static 'images/theme/website-bilder/hero-scirocco-1280.webp' %} 1280w,
+                 {% static 'images/theme/website-bilder/hero-scirocco-2560.webp' %} 2560w"
+         sizes="100vw"
+         alt="{{ instance.image_alt }}"
+         width="2560"
+         height="1440"
+         fetchpriority="high" />
+  {% endif %}
   {% if instance.layout != "compact" %}<div class="hero-limb" aria-hidden="true"></div>{% endif %}
   <div class="container hero-content">
     {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}

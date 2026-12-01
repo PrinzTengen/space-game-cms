@@ -90,9 +90,16 @@ def test_banner_keeps_the_hooks_cookie_love_js_needs(site, client):
     assert "djangocms_cookie_love/css/cookie-love.css" not in html
 
 
-def test_legal_links_appear_once_configured(site, client):
-    assert "cl-banner__links" not in home(client)
+def test_legal_links_appear_once_configured(site, client, settings):
+    # Installed with the monkey.cab imprint and privacy policy by default.
+    html = home(client)
+    assert 'href="https://monkey.cab/datenschutz.html"' in html
+    assert 'href="https://monkey.cab/impressum.html"' in html
     config = CookieConsentConfig.get_active()
+    config.privacy_policy_url = ""
+    config.imprint_url = ""
+    config.save()
+    assert "cl-banner__links" not in home(client)
     config.privacy_policy_url = "https://example.com/privacy"
     config.save()
     assert 'href="https://example.com/privacy"' in home(client)

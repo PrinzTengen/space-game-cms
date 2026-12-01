@@ -54,6 +54,10 @@ class Command(BaseCommand):
         data = catalog()
         home = Page.objects.get(site_id=settings.SITE_ID, is_home=True)
         stories = Page.objects.get(site_id=settings.SITE_ID, reverse_id="stories")
+        about = Page.objects.filter(
+            site_id=settings.SITE_ID,
+            reverse_id="about",
+        ).first()
         for lang in ("en", "de"):
             self.install_home(home, lang, user, data["strings"][lang])
             self.ensure_translation(
@@ -62,6 +66,13 @@ class Command(BaseCommand):
                 user,
                 data["strings"][lang]["blog"]["title"],
             )
+            if about:
+                self.ensure_translation(
+                    about,
+                    lang,
+                    user,
+                    data["strings"][lang]["nav"]["about"],
+                )
         for slug, template, label in [
             ("download", "cms/download.html", "download"),
             ("faq", "cms/faq.html", "faq"),
@@ -186,7 +197,7 @@ class Command(BaseCommand):
                 "description": home["lead"],
                 "note": home["note"],
                 "image": "",
-                "image_alt": "Space Game / F2 Orbit",
+                "image_alt": home["heroAlt"],
                 "primary_label": home["cta"],
                 "primary_link": {"external_link": "/download/"},
                 "secondary_label": home["cta2"],

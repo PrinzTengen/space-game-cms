@@ -48,7 +48,7 @@ def test_cta_is_saved_below_cards_and_editable(cta_site, client):
     assert html.index('class="feature-card sg-window"') < html.index(
         'class="space-callout"',
     )
-    assert "Ready for your first launch?" in html
+    assert "Ready for lift-off?" in html
     assert "Go to download" in html
     draft = Version.objects.get_for_content(content).copy(cta_site)
     client.force_login(cta_site)
@@ -113,7 +113,7 @@ def test_removing_button_keeps_cta_copy_without_restoring_download(cta_site, cli
     cta_instance(draft.content).get_children().delete()
     draft.publish(cta_site)
     html = client.get("/").content
-    assert b"Ready for your first launch?" in html
+    assert b"Ready for lift-off?" in html
     assert b"Go to download" not in html
 
 
@@ -123,7 +123,7 @@ def test_install_cta_is_idempotent_and_keeps_other_plugins(cta_site):
     draft = Version.objects.get_for_content(content).copy(cta_site)
     call_command("install_home_cta", username=cta_site.username)
     assert Version.objects.get(pk=draft.pk).state == "published"
-    assert cta_instance(homepage()).config["title"] == "Ready for your first launch?"
+    assert cta_instance(homepage()).config["title"] == "Ready for lift-off?"
     assert (
         homepage()
         .get_placeholders()

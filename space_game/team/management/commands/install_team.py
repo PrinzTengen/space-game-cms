@@ -26,6 +26,7 @@ from space_game.team.models import SectionRole
 from space_game.team.models import TeamPage
 from space_game.theme.cms_components import CONTRIBUTOR_ROLES
 from space_game.theme.management.commands.install_contributors import HERO_COPY
+from space_game.theme.management.commands.install_contributors import PAGE_TITLE
 from space_game.theme.management.commands.install_contributors import SLUG
 
 LINK_FIELDS = {
@@ -121,7 +122,7 @@ class Command(BaseCommand):
             language: (
                 groups[language].config.get("title") if language in groups else ""
             )
-            or "Contributors"
+            or PAGE_TITLE[language]
             for language in ("de", "en")
         }
         section, _ = Section.objects.get_or_create(

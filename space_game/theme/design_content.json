@@ -1,29 +1,31 @@
 {
   "strings": {
     "de": {
-      "topbar": "Space Game · Pre-Alpha · Build 0.4.2",
+      "topbar": "Space Game · Open Alpha",
       "langLabel": "Sprache wählen",
       "navLabel": "Hauptnavigation",
       "menuLabel": "Menü",
       "subNavLabel": "Unterseiten von",
       "nav": {
         "home": "Start",
+        "about": "Über uns",
         "blog": "Logbuch",
         "download": "Download",
-        "faq": "System & FAQ"
+        "faq": "System & FAQ",
+        "contributors": "Mitwirkende"
       },
       "signIn": "Anmelden",
-      "badge": "Pre-Alpha",
+      "badge": "Open Alpha",
       "news": "News",
       "devlog": "Devlog",
       "minRead": "Min. Lesezeit",
       "home": {
-        "kicker": "Erkundung · Handel · Ressourcenabbau",
-        "h1": "Kartiere das Unbekannte.",
-        "lead": "Ein ruhiges, technisches Weltraumspiel. Fliege in unerforschte Systeme, baue Rohstoffe ab und handle sie zwischen Stationen – in deinem eigenen Tempo.",
+        "kicker": "Weltraum-MMO · Free-to-Play · Open Alpha",
+        "h1": "Hier bestimmen die Spieler.",
+        "lead": "Ein kostenloses Weltraum-MMO für Windows, Linux und Mac. Gebaut wird es als Community-Projekt, und wer mag, baut mit.",
         "cta": "Launcher herunterladen",
         "cta2": "Devlogs lesen",
-        "note": "Pre-Alpha für Windows & Linux · Kein Konto erforderlich",
+        "note": "Open Alpha seit 12. November 2026 · Discord ist freiwillig",
         "fig": "Abb. 1 — Key-Art",
         "slot": "Key-Art hier ablegen",
         "pillarsLabel": "Das Spiel in drei Teilen",
@@ -32,8 +34,9 @@
         "latestTitle": "Neu aus der Entwicklung",
         "all": "Alle Beiträge",
         "ctaTitle": "Bereit für den ersten Start?",
-        "ctaText": "Lade den Launcher für Windows oder Linux herunter. Kein Konto erforderlich.",
-        "ctaBtn": "Zum Download"
+        "ctaText": "Launcher laden, Konto anlegen, losfliegen. Das Spiel installiert der Launcher selbst, und aktuell hält er es auch.",
+        "ctaBtn": "Zum Download",
+        "heroAlt": "Die Ringstation Scirocco, winzig vor einem riesigen rot-goldenen Nebel mit einem hellen Stern in der Mitte."
       },
       "pillars": [
         {
@@ -76,17 +79,21 @@
         "slot": "Beitragsbild ablegen"
       },
       "dl": {
-        "label": "Download",
+        "label": "Download · Open Alpha",
         "title": "Launcher",
-        "lead": "Der Launcher installiert das Spiel und hält es aktuell. Wähle deine Plattform und lade ihn direkt herunter – ohne Anmeldung.",
+        "lead": "Ein Launcher für alles: Er installiert das Spiel (etwa 9 GB) und hält es danach von selbst aktuell. Dein Konto legst du direkt im Launcher an.",
         "steps": [
           {
             "title": "Plattform wählen",
-            "description": "Windows oder Linux"
+            "description": "Windows, Linux oder Mac"
           },
           {
-            "title": "Herunterladen & installieren",
-            "description": "Direkter Download ohne Anmeldung"
+            "title": "Launcher starten",
+            "description": "Konto direkt im Launcher anlegen"
+          },
+          {
+            "title": "Spiel installieren",
+            "description": "Etwa 9 GB, Updates kommen von selbst"
           }
         ],
         "osTitle": "Plattform wählen",
@@ -98,38 +105,44 @@
         "dlBtn": "Herunterladen",
         "installLabel": "Installation",
         "install": {
-          "win": "Setup-Datei ausführen und den Anweisungen folgen.",
-          "linux": "Datei ausführbar machen (chmod +x) und starten."
+          "win": "Beim ersten Start fragt Windows eventuell nach. Klicke dann auf „Weitere Informationen“ und „Trotzdem ausführen“. Ein signierter Launcher kommt mit einem der nächsten Updates.",
+          "linux": "Archiv entpacken und ./SpaceGameLauncher/SpaceGameLauncher starten.",
+          "mac-arm": "Der Launcher ist signiert. Beim ersten Start fragt dein Mac einmal nach.",
+          "mac-intel": "Der Launcher ist signiert. Beim ersten Start fragt dein Mac einmal nach."
         },
         "reqTitle": "Läuft es bei dir?",
-        "reqText": "Mindestens 8 GB RAM und eine Grafikkarte mit Vulkan 1.2.",
-        "reqBtn": "Systemanforderungen ansehen",
+        "reqText": "Du brauchst eine eigene Grafikkarte, etwa ab Nvidia RTX 2080. Alles Weitere steht bei den Systemanforderungen.",
+        "reqBtn": "Systemanforderungen",
         "stepsLabel": "So startest du",
         "unavailable": "Der Launcher wird hier bereitgestellt, sobald die Datei verfügbar ist.",
-        "communityTitle": "Feedback & Neuigkeiten",
-        "communityText": "Unsere Discord-Community ist freiwillig. Für den Download brauchst du kein Konto.",
+        "communityTitle": "Discord? Freiwillig.",
+        "communityText": "Zum Spielen brauchst du keinen Discord. Dort kommen Neuigkeiten aber zuerst an, und dort hören wir zu.",
         "communityItems": [
-          "Feedback und Bug-Reports an einem Ort",
-          "Ankündigungen zu neuen Builds"
+          "Fehler melden, Ideen loswerden",
+          "Updates als Erstes mitbekommen",
+          "Mit uns und der Community reden"
         ],
-        "communityButton": "Zur Community"
+        "communityButton": "Zum Discord"
       },
       "faq": {
         "label": "Support",
         "title": "System & FAQ",
+        "lead": "Was dein Rechner können sollte, und Antworten auf die Fragen, die uns am häufigsten erreichen.",
         "reqTitle": "Systemanforderungen",
         "comp": "Komponente",
-        "min": "Minimum",
-        "rec": "Empfohlen",
-        "reqNote": "Pre-Alpha: Die Anforderungen können sich bis zum Release noch ändern.",
+        "min": "Was du brauchst",
+        "rec": "Gut zu wissen",
+        "reqNote": "Open Alpha: Die Anforderungen können sich bis zum Release noch ändern.",
         "faqTitle": "Häufige Fragen"
       },
       "foot": {
-        "line": "Ein Weltraumspiel über Erkundung, Handel und Ressourcenabbau.",
+        "line": "Ein kostenloses Weltraum-MMO aus der Community. Ein Projekt von Monkey Cab Studio, Gemeinnützigkeit angestrebt, noch nicht anerkannt.",
         "pages": "Seiten",
         "community": "Community",
         "legal": "Rechtliches",
-        "rights": "© 2026 Space Game · Pre-Alpha",
+        "rights": "© 2026 Monkey Cab Studio · Open Alpha",
+        "imprint": "Impressum",
+        "privacy": "Datenschutz",
         "cookies": "Cookie-Einstellungen"
       },
       "cookie": {
@@ -191,29 +204,31 @@
       }
     },
     "en": {
-      "topbar": "Space Game · Pre-Alpha · Build 0.4.2",
+      "topbar": "Space Game · Open Alpha",
       "langLabel": "Choose language",
       "navLabel": "Main navigation",
       "menuLabel": "Menu",
       "subNavLabel": "Subpages of",
       "nav": {
         "home": "Home",
+        "about": "About",
         "blog": "Logbook",
         "download": "Download",
-        "faq": "System & FAQ"
+        "faq": "System & FAQ",
+        "contributors": "Contributors"
       },
       "signIn": "Sign in",
-      "badge": "Pre-Alpha",
+      "badge": "Open Alpha",
       "news": "News",
       "devlog": "Devlog",
       "minRead": "min read",
       "home": {
-        "kicker": "Exploration · Trade · Mining",
-        "h1": "Chart the unknown.",
-        "lead": "A calm, technical space game. Fly into uncharted systems, mine resources and trade them between stations – at your own pace.",
+        "kicker": "Space MMO · Free to play · Open Alpha",
+        "h1": "The players call the shots.",
+        "lead": "A free-to-play space MMO for Windows, Linux and Mac. It's built as a community project, and anyone who wants to can help build it.",
         "cta": "Download launcher",
         "cta2": "Read devlogs",
-        "note": "Pre-Alpha for Windows & Linux · No account required",
+        "note": "Open Alpha since 12 November 2026 · Discord is optional",
         "fig": "Fig. 1 — Key art",
         "slot": "Drop key art here",
         "pillarsLabel": "The game in three parts",
@@ -221,9 +236,10 @@
         "latestLabel": "Logbook",
         "latestTitle": "Fresh from development",
         "all": "All posts",
-        "ctaTitle": "Ready for your first launch?",
-        "ctaText": "Download the launcher for Windows or Linux. No account required.",
-        "ctaBtn": "Go to download"
+        "ctaTitle": "Ready for lift-off?",
+        "ctaText": "Get the launcher, create an account, take off. The launcher installs the game for you and keeps it up to date.",
+        "ctaBtn": "Go to download",
+        "heroAlt": "The ring station Scirocco, tiny in front of a vast red and gold nebula with a bright star at its heart."
       },
       "pillars": [
         {
@@ -266,20 +282,24 @@
         "slot": "Drop cover image"
       },
       "dl": {
-        "label": "Download",
+        "label": "Download · Open Alpha",
         "title": "Launcher",
-        "lead": "The launcher installs the game and keeps it up to date. Choose your platform and download it directly, without signing in.",
+        "lead": "One launcher for everything: it installs the game (about 9 GB) and keeps it up to date on its own. You create your account right inside the launcher.",
         "steps": [
           {
-            "title": "Choose a platform",
-            "description": "Windows or Linux"
+            "title": "Pick your platform",
+            "description": "Windows, Linux or Mac"
           },
           {
-            "title": "Download & install",
-            "description": "Direct download, no sign-in required"
+            "title": "Start the launcher",
+            "description": "Create your account right there"
+          },
+          {
+            "title": "Install the game",
+            "description": "About 9 GB, updates arrive on their own"
           }
         ],
-        "osTitle": "Choose platform",
+        "osTitle": "Choose your platform",
         "osLabel": "Operating system",
         "file": "File",
         "size": "Size",
@@ -288,38 +308,44 @@
         "dlBtn": "Download",
         "installLabel": "Installation",
         "install": {
-          "win": "Run the setup file and follow the instructions.",
-          "linux": "Make the file executable (chmod +x) and run it."
+          "win": "Windows may ask for confirmation on first start. Click “More info”, then “Run anyway”. A signed launcher is coming with one of the next updates.",
+          "linux": "Unpack the archive and run ./SpaceGameLauncher/SpaceGameLauncher.",
+          "mac-arm": "The launcher is signed. Your Mac asks once on first start.",
+          "mac-intel": "The launcher is signed. Your Mac asks once on first start."
         },
         "reqTitle": "Will it run?",
-        "reqText": "At least 8 GB RAM and a graphics card with Vulkan 1.2.",
-        "reqBtn": "View system requirements",
-        "stepsLabel": "Getting started",
+        "reqText": "You'll need a dedicated graphics card, around Nvidia RTX 2080 or better. The details are in the system requirements.",
+        "reqBtn": "System requirements",
+        "stepsLabel": "How to get started",
         "unavailable": "The launcher will appear here once the file is available.",
-        "communityTitle": "Feedback & updates",
-        "communityText": "Our Discord community is optional. No account is required to download the launcher.",
+        "communityTitle": "Discord? Optional.",
+        "communityText": "You don't need Discord to play. But that's where news arrives first, and where we listen.",
         "communityItems": [
-          "Feedback and bug reports in one place",
-          "Announcements for new builds"
+          "Report bugs, share ideas",
+          "Hear about updates first",
+          "Talk to us and the community"
         ],
-        "communityButton": "Join the community"
+        "communityButton": "Join the Discord"
       },
       "faq": {
         "label": "Support",
         "title": "System & FAQ",
+        "lead": "What your computer needs, and answers to the questions we get asked most.",
         "reqTitle": "System requirements",
         "comp": "Component",
-        "min": "Minimum",
-        "rec": "Recommended",
-        "reqNote": "Pre-Alpha: requirements may still change before release.",
+        "min": "What you need",
+        "rec": "Good to know",
+        "reqNote": "Open Alpha: requirements may still change before release.",
         "faqTitle": "Frequently asked questions"
       },
       "foot": {
-        "line": "A space game about exploration, trade and mining.",
+        "line": "A free-to-play space MMO made by its community. A project by Monkey Cab Studio; public-benefit status is our aim and has not been granted yet.",
         "pages": "Pages",
         "community": "Community",
         "legal": "Legal",
-        "rights": "© 2026 Space Game · Pre-Alpha",
+        "rights": "© 2026 Monkey Cab Studio · Open Alpha",
+        "imprint": "Legal notice",
+        "privacy": "Privacy",
         "cookies": "Cookie settings"
       },
       "cookie": {
@@ -455,7 +481,7 @@
       "date": "2026-10-22",
       "read": 3,
       "de": {
-        "title": "Pre-Alpha 0.4 ist verfügbar",
+        "title": "Alpha 0.4 ist verfügbar",
         "excerpt": "Neue Asteroidenfelder, überarbeiteter Handel und ein Launcher, der Updates selbst einspielt.",
         "body": [
           [
@@ -477,7 +503,7 @@
         ]
       },
       "en": {
-        "title": "Pre-Alpha 0.4 is available",
+        "title": "Alpha 0.4 is available",
         "excerpt": "New asteroid fields, reworked trading and a launcher that installs updates by itself.",
         "body": [
           [
@@ -523,7 +549,7 @@
           ],
           [
             "p",
-            "In der Pre-Alpha sind die Werte bewusst grob eingestellt. Euer Feedback hilft uns, die Balance zu finden."
+            "In der Alpha sind die Werte bewusst grob eingestellt. Euer Feedback hilft uns, die Balance zu finden."
           ]
         ]
       },
@@ -545,7 +571,7 @@
           ],
           [
             "p",
-            "In the Pre-Alpha the values are deliberately rough. Your feedback helps us find the balance."
+            "In the alpha the values are deliberately rough. Your feedback helps us find the balance."
           ]
         ]
       }
@@ -557,11 +583,11 @@
       "read": 2,
       "de": {
         "title": "Unser Discord-Server ist offen",
-        "excerpt": "Der Pre-Alpha-Zugang läuft ab sofort über Discord. So kommst du rein.",
+        "excerpt": "Der Alpha-Zugang läuft ab sofort über Discord. So kommst du rein.",
         "body": [
           [
             "p",
-            "Für die Pre-Alpha nutzen wir Discord als zentralen Ort für Zugang, Feedback und Ankündigungen."
+            "Für die Alpha nutzen wir Discord als zentralen Ort für Zugang, Feedback und Ankündigungen."
           ],
           [
             "p",
@@ -571,11 +597,11 @@
       },
       "en": {
         "title": "Our Discord server is open",
-        "excerpt": "Pre-Alpha access now runs through Discord. Here is how to get in.",
+        "excerpt": "Alpha access now runs through Discord. Here is how to get in.",
         "body": [
           [
             "p",
-            "For the Pre-Alpha we use Discord as the central place for access, feedback and announcements."
+            "For the alpha we use Discord as the central place for access, feedback and announcements."
           ],
           [
             "p",
@@ -642,46 +668,42 @@
         "de": "Betriebssystem",
         "en": "Operating system"
       },
-      "min": "Windows 10 64-bit / Ubuntu 22.04",
-      "rec": "Windows 11 / Ubuntu 24.04"
-    },
-    {
-      "l": {
-        "de": "Prozessor",
-        "en": "Processor"
-      },
       "min": {
-        "de": "4 Kerne, 3,0 GHz",
-        "en": "4 cores, 3.0 GHz"
+        "de": "Windows, Linux oder macOS",
+        "en": "Windows, Linux or macOS"
       },
       "rec": {
-        "de": "6 Kerne, 3,6 GHz",
-        "en": "6 cores, 3.6 GHz"
+        "de": "Mac mit Apple Silicon und mit Intel-Chip",
+        "en": "Mac on Apple Silicon and Intel"
       }
     },
     {
       "l": {
-        "de": "Arbeitsspeicher",
-        "en": "Memory"
+        "de": "Grafikkarte",
+        "en": "Graphics card"
       },
-      "min": "8 GB",
-      "rec": "16 GB"
+      "min": {
+        "de": "Eigene Grafikkarte, etwa ab Nvidia RTX 2080",
+        "en": "Dedicated card, around Nvidia RTX 2080 or better"
+      },
+      "rec": {
+        "de": "Eine integrierte Grafik reicht nicht",
+        "en": "Integrated graphics won't do"
+      }
     },
     {
       "l": {
-        "de": "Grafik",
-        "en": "Graphics"
-      },
-      "min": "GTX 1060 / RX 580 · Vulkan 1.2",
-      "rec": "RTX 2070 / RX 6600"
-    },
-    {
-      "l": {
-        "de": "Speicher",
+        "de": "Speicherplatz",
         "en": "Storage"
       },
-      "min": "20 GB SSD",
-      "rec": "20 GB NVMe SSD"
+      "min": {
+        "de": "Etwa 9 GB",
+        "en": "About 9 GB"
+      },
+      "rec": {
+        "de": "Der Launcher installiert das Spiel und hält es aktuell",
+        "en": "The launcher installs the game and keeps it up to date"
+      }
     },
     {
       "l": {
@@ -689,12 +711,40 @@
         "en": "Internet"
       },
       "min": {
-        "de": "Für Downloads & Updates",
-        "en": "For downloads & updates"
+        "de": "Dauerhafte Verbindung",
+        "en": "Permanent connection"
       },
       "rec": {
-        "de": "Für Downloads & Updates",
-        "en": "For downloads & updates"
+        "de": "Space Game ist ein Online-Spiel",
+        "en": "Space Game is an online game"
+      }
+    },
+    {
+      "l": {
+        "de": "Steuerung",
+        "en": "Controls"
+      },
+      "min": {
+        "de": "Maus und Tastatur",
+        "en": "Mouse and keyboard"
+      },
+      "rec": {
+        "de": "Dein Schiff steuerst du wie einen MMO-Charakter",
+        "en": "You steer your ship like an MMO character"
+      }
+    },
+    {
+      "l": {
+        "de": "Sprachen",
+        "en": "Languages"
+      },
+      "min": {
+        "de": "Deutsch, Englisch, Französisch",
+        "en": "German, English, French"
+      },
+      "rec": {
+        "de": "Im Spiel und im Launcher",
+        "en": "In the game and the launcher"
       }
     }
   ],
@@ -702,45 +752,45 @@
     "de": [
       [
         "Brauche ich ein Discord-Konto für den Download?",
-        "Nein. Du kannst den Launcher ohne Anmeldung herunterladen. Discord ist ein freiwilliger Kanal für Feedback und Neuigkeiten."
+        "Nein. Den Launcher lädst du ohne Anmeldung herunter, dein Spielkonto legst du danach im Launcher an. Discord ist freiwillig, Neuigkeiten gibt es dort aber zuerst."
       ],
       [
-        "Gibt es eine macOS-Version?",
-        "Aktuell unterstützt der Launcher Windows und Linux."
+        "Gibt es eine Version für macOS?",
+        "Ja, für Macs mit Apple Silicon und für Macs mit Intel-Chip. Der Launcher ist signiert, beim ersten Start fragt dein Mac einmal nach."
       ],
       [
         "Wie installiere ich den Launcher unter Linux?",
-        "Lade die AppImage-Datei herunter, mache sie mit „chmod +x“ ausführbar und starte sie. Eine Installation ist nicht nötig."
+        "Archiv herunterladen, entpacken und ./SpaceGameLauncher/SpaceGameLauncher starten. Alles Weitere übernimmt der Launcher."
       ],
       [
         "Bleibt mein Spielstand bei Updates erhalten?",
-        "In der Pre-Alpha können Spielstände bei größeren Updates zurückgesetzt werden. Wir kündigen das vorher im Logbuch an."
+        "Bei normalen Updates ja. Zurückgesetzt wird nur bei großen Updates, und das kündigen wir mindestens 14 Tage vorher an. Mit Version 1.0 kommt der letzte Reset, danach keiner mehr."
       ],
       [
         "Wo melde ich Fehler?",
-        "Im Discord-Kanal #bug-reports. Hänge am besten die Logdatei an, die du im Launcher unter „Hilfe“ findest."
+        "In unserem Discord. Eure Bug-Reports kommen bei uns gerade zuerst dran."
       ]
     ],
     "en": [
       [
-        "Do I need a Discord account to download the launcher?",
-        "No. You can download the launcher without signing in. Discord is an optional channel for feedback and updates."
+        "Do I need a Discord account to download?",
+        "No. You download the launcher without signing in, then create your game account inside the launcher. Discord is optional, but news lands there first."
       ],
       [
         "Is there a macOS version?",
-        "The launcher currently supports Windows and Linux."
+        "Yes, for Macs with Apple Silicon and for Macs with an Intel chip. The launcher is signed; your Mac asks once on first start."
       ],
       [
         "How do I install the launcher on Linux?",
-        "Download the AppImage, make it executable with “chmod +x” and run it. No installation required."
+        "Download the archive, unpack it and run ./SpaceGameLauncher/SpaceGameLauncher. The launcher takes care of the rest."
       ],
       [
-        "Will my save survive updates?",
-        "During Pre-Alpha, saves may be reset with larger updates. We announce this in the logbook beforehand."
+        "Will my progress survive updates?",
+        "With regular updates, yes. Resets only happen with major updates, and we announce them at least 14 days in advance. The last reset comes with version 1.0, and then never again."
       ],
       [
         "Where do I report bugs?",
-        "In the Discord channel #bug-reports. Please attach the log file found in the launcher under “Help”."
+        "On our Discord. Right now, your bug reports come first."
       ]
     ]
   },
@@ -748,18 +798,35 @@
     {
       "key": "win",
       "label": "Windows",
-      "sub": "Windows 10 / 11 · 64-bit",
-      "file": "SpaceGame-Launcher-Setup-0.4.2.exe",
-      "size": "84 MB",
-      "sha": "9c1f 3b7a … e47a"
+      "sub": "Installer (.exe)",
+      "file": "SpaceGameLauncher-Windows.exe"
     },
     {
       "key": "linux",
       "label": "Linux",
-      "sub": "x86_64 · AppImage",
-      "file": "SpaceGame-Launcher-0.4.2.AppImage",
-      "size": "91 MB",
-      "sha": "4d8e a012 … 7c3b"
+      "sub": {
+        "de": "Archiv (.tar.gz)",
+        "en": "Archive (.tar.gz)"
+      },
+      "file": "SpaceGameLauncher-Linux.tar.gz"
+    },
+    {
+      "key": "mac-arm",
+      "label": "Mac · Apple Silicon",
+      "sub": {
+        "de": "Macs mit M-Chip (.zip)",
+        "en": "Macs with an M-series chip (.zip)"
+      },
+      "file": "SpaceGameLauncher-Mac-AppleSilicon.zip"
+    },
+    {
+      "key": "mac-intel",
+      "label": "Mac · Intel",
+      "sub": {
+        "de": "Macs mit Intel-Chip (.zip)",
+        "en": "Macs with an Intel chip (.zip)"
+      },
+      "file": "SpaceGameLauncher-Mac-Intel.zip"
     }
   ]
 }

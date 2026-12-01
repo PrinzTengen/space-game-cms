@@ -27,15 +27,16 @@ def design_site():
 
 def test_reference_pages_and_posts_are_available_in_both_languages(design_site, client):
     for lang, title in [
-        ("de", "Kartiere das Unbekannte."),
-        ("en", "Chart the unknown."),
+        ("de", "Hier bestimmen die Spieler."),
+        ("en", "The players call the shots."),
     ]:
         headers = {"HTTP_ACCEPT_LANGUAGE": lang}
         client.post(reverse("set_language"), {"language": lang, "next": "/"})
         home = client.get("/", **headers)
         assert home.status_code == HTTPStatus.OK
         assert title.encode() in home.content
-        assert b"build/design-system/hero-keyart.png" in home.content
+        assert b"images/theme/website-bilder/hero-scirocco-2560" in home.content
+        assert b"hero-scirocco-1280" in home.content
         assert b"build/design-system/cta-station.png" in home.content
         for path in ["/stories/", "/download/", "/faq/"]:
             assert client.get(path, **headers).status_code == HTTPStatus.OK

@@ -19,6 +19,8 @@ from space_game.theme.install import unchanged_frontend_draft
 
 TEMPLATE = "cms/contributors.html"
 SLUG = "contributor"
+# Page and directory titles; the menu shows the page title.
+PAGE_TITLE = {"de": "Mitwirkende", "en": "Contributors"}
 HERO_COPY = {
     "de": (
         "Die Menschen hinter Space Game",
@@ -68,7 +70,7 @@ def install_language(page, language, user, created_content=None):
     else:
         content = create_page_content(
             language,
-            "Contributor",
+            PAGE_TITLE[language],
             page,
             slug=SLUG,
             template=TEMPLATE,
@@ -109,7 +111,7 @@ def install_language(page, language, user, created_content=None):
             "SpaceGameContributorsPlugin",
             language,
             config={
-                "title": "Contributors",
+                "title": PAGE_TITLE[language],
                 "empty_label": empty_label,
                 "source_language": "de" if language == "en" else "",
             },
@@ -147,7 +149,7 @@ class Command(BaseCommand):
         created_content = None
         if page is None:
             page = create_page(
-                "Contributor",
+                PAGE_TITLE["de"],
                 TEMPLATE,
                 "de",
                 slug=SLUG,

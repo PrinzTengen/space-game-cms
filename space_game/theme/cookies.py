@@ -46,7 +46,9 @@ def install_cookie_consent():
         settings_label=strings["settings"],
         save_label=strings["save"],
         privacy_policy_page=_legal_page("privacy"),
+        privacy_policy_url=settings.SG_PRIVACY_URL,
         imprint_page=_legal_page("imprint"),
+        imprint_url=settings.SG_IMPRINT_URL,
     )
     # Group slugs are unique across configurations, so reuse an older group.
     group, _ = CookieGroup.objects.update_or_create(
