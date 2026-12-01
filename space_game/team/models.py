@@ -4,6 +4,10 @@ Every visible text exists in German and English (``*_de`` / ``*_en``); the
 other language is the fallback. Changes are recorded by the audit trail.
 """
 
+import hashlib
+import hmac
+import secrets
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator
 from django.db import models
@@ -356,3 +360,79 @@ class Membership(models.Model):
     def clean(self):
         if self.role_id and self.section_id and self.role.section_id != self.section_id:
             raise ValidationError({"role": "This role belongs to another section."})
+
+
+class BotApiKey(models.Model):
+    """API key of a bot client. Only a SHA-256 hash of the key is stored."""
+
+    PREFIX = "sgk_"
+    SCOPES = [
+        ("team:self", "Profiles of the acting Discord user"),
+        ("team:admin", "Manage people, sections and the page"),
+        ("team:events", "Read the event feed"),
+    ]
+
+    name = models.CharField(max_length=80, unique=True)
+    lookup = models.CharField(max_length=12, unique=True, editable=False)
+    key_hash = models.CharField(max_length=64, editable=False)
+    scopes = models.JSONField(default=list)
+    active = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "bot API key"
+
+    def __str__(self):
+        return self.name
+
+    @staticmethod
+    def digest(raw):
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    def issue(self):
+        """Set a new secret and return it; it is shown only once."""
+        lookup = secrets.token_hex(6)
+        raw = f"{self.PREFIX}{lookup}_{secrets.token_urlsafe(32)}"
+        self.lookup, self.key_hash = lookup, self.digest(raw)
+        return raw
+
+    @classmethod
+    def authenticate(cls, raw):
+        if not raw.startswith(cls.PREFIX):
+            return None
+        lookup = raw[len(cls.PREFIX) :].split("_", 1)[0]
+        key = cls.objects.filter(lookup=lookup, active=True).first()
+        if key is None or not hmac.compare_digest(key.key_hash, cls.digest(raw)):
+            return None
+        return key
+
+    def allows(self, scope):
+        return scope in (self.scopes or [])
+
+
+class TeamEvent(models.Model):
+    """Outbox of changes for the bot: read as a feed, optionally pushed."""
+
+    type = models.CharField(max_length=40, db_index=True)
+    actor = models.CharField(max_length=255, blank=True)
+    actor_discord_id = models.CharField(max_length=20, blank=True)
+    payload = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"#{self.pk} {self.type}"
+
+    def as_dict(self):
+        return {
+            "id": self.pk,
+            "type": self.type,
+            "created": self.created.isoformat(),
+            "actor": {"name": self.actor, "discord_id": self.actor_discord_id or None},
+            **self.payload,
+        }

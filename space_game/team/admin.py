@@ -1,13 +1,25 @@
+from django import forms
 from django.contrib import admin
 from django.contrib import messages
 from django.db.models import Count
 
+from space_game.control.audit import display_name
+from space_game.team import services
+from space_game.team.events import Actor
+from space_game.team.events import emit
+from space_game.team.models import BotApiKey
 from space_game.team.models import Membership
 from space_game.team.models import Person
 from space_game.team.models import PersonLink
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
+from space_game.team.models import TeamEvent
 from space_game.team.models import TeamPage
+from space_game.team.serialize import person_data
+
+
+def actor_of(request):
+    return Actor(name=display_name(request.user))
 
 
 class PersonLinkInline(admin.TabularInline):
@@ -58,14 +70,32 @@ class PersonAdmin(admin.ModelAdmin):
     @admin.action(description="Approve: show on the team page")
     def approve(self, request, queryset):
         for person in queryset:
-            person.review(Person.ACTIVE, by=request.user.get_username())
+            services.review(person, "approve", actor_of(request))
         messages.success(request, f"{queryset.count()} profile(s) approved.")
 
     @admin.action(description="Hide from the team page")
     def hide(self, request, queryset):
         for person in queryset:
-            person.review(Person.HIDDEN, by=request.user.get_username())
+            services.review(person, "hide", actor_of(request))
         messages.success(request, f"{queryset.count()} profile(s) hidden.")
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # Tell the bot (role sync, review queue) about edits made here.
+        emit(
+            "person.updated" if change else "person.created",
+            actor_of(request),
+            person=person_data(form.instance),
+            resubmitted=False,
+            changed=["admin"],
+        )
+
+    def delete_model(self, request, obj):
+        services.delete_person(obj, actor_of(request))
+
+    def delete_queryset(self, request, queryset):
+        for person in queryset:
+            services.delete_person(person, actor_of(request))
 
 
 class SectionRoleInline(admin.TabularInline):
@@ -151,4 +181,60 @@ class TeamPageAdmin(admin.ModelAdmin):
         return not TeamPage.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class BotApiKeyForm(forms.ModelForm):
+    scopes = forms.MultipleChoiceField(
+        choices=BotApiKey.SCOPES,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta:
+        model = BotApiKey
+        fields = ["name", "scopes", "active"]
+
+
+@admin.register(BotApiKey)
+class BotApiKeyAdmin(admin.ModelAdmin):
+    form = BotApiKeyForm
+    list_display = ["name", "scope_list", "active", "last_used_at", "created"]
+    readonly_fields = ["lookup", "last_used_at", "created"]
+    actions = ["rotate"]
+
+    @admin.display(description="Scopes")
+    def scope_list(self, obj):
+        return ", ".join(obj.scopes)
+
+    def save_model(self, request, obj, form, change):
+        raw = obj.issue() if not change else None
+        super().save_model(request, obj, form, change)
+        if raw:
+            self._show(request, obj, raw)
+
+    @admin.action(description="Rotate: issue a new secret")
+    def rotate(self, request, queryset):
+        for key in queryset:
+            raw = key.issue()
+            key.save()
+            self._show(request, key, raw)
+
+    @staticmethod
+    def _show(request, key, raw):
+        messages.warning(
+            request,
+            f"API key for {key.name} (shown only once, store it as CMS_API_KEY): {raw}",
+        )
+
+
+@admin.register(TeamEvent)
+class TeamEventAdmin(admin.ModelAdmin):
+    list_display = ["id", "type", "actor", "created", "delivered_at"]
+    list_filter = ["type"]
+    search_fields = ["actor", "type"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False

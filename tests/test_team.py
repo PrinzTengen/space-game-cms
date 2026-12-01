@@ -360,7 +360,7 @@ def test_admin_pages_and_audit(team, client):
     )
     person.refresh_from_db()
     assert person.status == Person.ACTIVE
-    assert person.reviewed_by == admin_user.username
+    assert admin_user.username in person.reviewed_by
     assert AuditEvent.objects.filter(
         model="team.person",
         action="update",

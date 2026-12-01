@@ -589,3 +589,17 @@ SG_LAUNCHER_URLS = {
     "linux": env("SPACE_GAME_LINUX_DOWNLOAD_URL", default=""),
 }
 COOKIE_LOVE_COOKIE_SECURE = env.bool("COOKIE_LOVE_COOKIE_SECURE", default=True)
+
+# Team page bot API (docs/team-api.md)
+# ------------------------------------------------------------------------------
+# Public site URL for absolute image and page links in API responses.
+TEAM_PUBLIC_URL = env("TEAM_PUBLIC_URL", default=MCP_BASE_URL).rstrip("/")
+# Rate limits per bot key (all requests) and per Discord member (changes).
+TEAM_API_RATES = {
+    "key": env("TEAM_API_RATE_KEY", default="600/min"),
+    "discord_user": env("TEAM_API_RATE_DISCORD_USER", default="20/min"),
+}
+# Push events to the bot as signed webhooks. Off while the URL is empty; the
+# bot polls GET /api/v1/team/events instead.
+TEAM_WEBHOOK_URL = env("TEAM_WEBHOOK_URL", default="")
+TEAM_WEBHOOK_SECRET = env("TEAM_WEBHOOK_SECRET", default="")

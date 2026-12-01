@@ -94,14 +94,23 @@ OpenAPI-Schema: `/api/schema/` (drf-spectacular).
 
 ### Authentifizierung
 
-- `Authorization: Bearer sgk_…`: API-Key pro Client (`BotApiKey`, nur als Hash
-  gespeichert, mit `manage.py create_bot_key` erzeugt und rotiert).
+- `Authorization: Bearer sgk_…`: API-Key pro Client (`BotApiKey`, nur als
+  SHA-256-Hash gespeichert). Erzeugen, rotieren, sperren:
+  `manage.py create_bot_key discord-bot [--scopes …] [--rotate] [--revoke]`,
+  `manage.py create_bot_key --list`, oder im Admin unter Team → Bot API keys
+  (der Key wird nur einmal angezeigt).
 - Scopes: `team:self`, `team:admin`, `team:events`.
-- `X-Discord-User-Id` und `X-Discord-User-Name` bei jedem Request: wer im
-  Discord gehandelt hat. Self-Endpunkte wirken nur auf diese Discord-ID.
+- `X-Discord-User-Id` und `X-Discord-User-Name`: wer im Discord gehandelt hat.
+  Pflicht bei `/me…` und bei allen ändernden Admin-Requests; Self-Endpunkte
+  wirken nur auf diese Discord-ID. Im Audit-Log steht dann
+  „Name (Discord 1234…)“ mit Source `bot` und Client „Bot key: <name>“.
 - Welche Discord-User Admin sind, prüft der Bot (`TEAM_ADMIN_ROLE_IDS`). Der
   Server prüft den Scope.
-- Rate-Limit pro Key und pro Discord-User.
+- Rate-Limit pro Key (alle Requests, Standard 600/min) und pro Discord-User
+  (nur Änderungen, Standard 20/min); `TEAM_API_RATE_KEY`,
+  `TEAM_API_RATE_DISCORD_USER`. Antwort 429 mit `Retry-After`.
+- Der abschließende Slash ist optional. `{ref}` ist die Discord-ID oder der
+  Slug einer Person (Personen ohne Discord).
 
 ### Self-Service (`team:self`)
 
@@ -110,30 +119,35 @@ OpenAPI-Schema: `/api/schema/` (drf-spectacular).
 | GET | `/me` | Eigenes Profil inkl. Status |
 | PUT | `/me` | Anlegen oder ändern: `display_name`, `bio_de`, `bio_en`, `links` |
 | DELETE | `/me` | Profil löschen |
-| PUT | `/me/image` | Multipart `image` + `source` (`upload`/`discord`) |
+| PUT | `/me/image` | Multipart `image` + `source` (`upload`/`discord`), PUT mit `multipart/form-data` |
 | DELETE | `/me/image` | Kein Bild (Icon) |
 
 Ändert eine aktive Person ihr Profil, bleibt es sichtbar; ein Event
-`person.updated` informiert die Admins.
+`person.updated` informiert die Admins. `links` ersetzt beim PUT alle Links;
+fehlt das Feld, bleiben sie. Ein abgelehntes Profil geht beim nächsten PUT
+wieder auf `pending` (`resubmitted: true` im Event).
 
 ### Admin (`team:admin`)
 
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
-| GET | `/people?status=&section=` | Liste |
-| GET/PATCH/DELETE | `/people/{discord_id}` | Profil lesen, ändern, löschen |
-| POST | `/people/{discord_id}/approve` | Freigeben (optional mit `memberships`) |
-| POST | `/people/{discord_id}/reject` | Ablehnen (optional `reason`) |
-| POST | `/people/{discord_id}/hide`, `/restore` | Ausblenden, wieder zeigen |
-| PUT | `/people/{discord_id}/memberships` | `[{"section": "engineering", "role": "lead"}]` |
-| PUT/DELETE | `/people/{discord_id}/image` | Bild für jemanden setzen |
-| GET/POST | `/sections` | Sektionen lesen, anlegen |
+| GET | `/people?status=&section=&q=&limit=&offset=` | Liste (`count`, `results`) |
+| POST | `/people` | Person anlegen, auch ohne Discord (`status` optional) |
+| GET/PATCH/DELETE | `/people/{ref}` | Profil lesen, ändern (auch `tags`, `discord_id`), löschen |
+| POST | `/people/{ref}/approve` | Freigeben (optional `memberships`, `note`) |
+| POST | `/people/{ref}/reject` | Ablehnen (optional `reason`) |
+| POST | `/people/{ref}/hide`, `/restore` | Ausblenden, wieder zeigen |
+| PUT | `/people/{ref}/memberships` | Alle ersetzen: `[{"section": "engineering", "role": "lead"}]` |
+| POST | `/people/{ref}/memberships` | Eine Sektion hinzufügen oder Rolle ändern: `{"section": "core", "role": "lead"}` |
+| DELETE | `/people/{ref}/memberships/{section}` | Aus einer Sektion entfernen |
+| PUT/DELETE | `/people/{ref}/image` | Bild für jemanden setzen oder entfernen |
+| GET/POST | `/sections` | Sektionen lesen, anlegen (ohne `roles` mit Rolle „member“; `key` sonst aus dem Titel) |
 | PATCH/DELETE | `/sections/{key}` | Ändern, löschen |
 | POST | `/sections/reorder` | `["core", "engineering", "contributors"]` |
 | GET/POST | `/sections/{key}/roles` | Rollen lesen, anlegen |
 | PATCH/DELETE | `/sections/{key}/roles/{role}` | Rolle ändern, löschen |
 | GET/PATCH | `/page` | Hero, SEO, Leertext, Default-Sektion, Auto-Freigabe |
-| PUT/DELETE | `/page/hero-image` | Hero-Bild |
+| PUT/DELETE | `/page/hero-image` | Hero-Bild (Multipart `image`, optional `hero_image_alt_de/_en`) |
 | GET | `/page/preview` | Gerenderte Zusammenfassung der Seite |
 
 ### Meta und Events
@@ -142,23 +156,49 @@ OpenAPI-Schema: `/api/schema/` (drf-spectacular).
 | --- | --- | --- |
 | GET | `/platforms` | Link-Plattformen, Aliasse und Beispiele |
 | GET | `/limits` | Feldlängen, Linkanzahl, Bildformate |
-| GET | `/events?after=<id>&limit=100` | Neue Events seit `after` (`team:events`) |
+| POST | `/links/check` | Links prüfen und normalisieren, ohne zu speichern |
+| GET | `/events?after=<id>&limit=100` | Neue Events seit `after` (`team:events`, höchstens 500) |
+
+Antwort von `/events`: `{"events": […], "last_id": 42, "latest_id": 42,
+"has_more": false}`. Beim ersten Start übernimmt der Bot `latest_id` und
+fragt danach mit `after=<last_id>` weiter.
 
 Event-Typen: `person.created`, `person.updated`, `person.approved`,
 `person.rejected`, `person.hidden`, `person.restored`, `person.deleted`,
 `membership.changed`, `section.created`, `section.updated`, `section.deleted`,
 `section.reordered`, `page.updated`. Jedes Event enthält `id`, `type`,
-`created`, `actor` und die betroffenen Objekte.
+`created`, `actor` (`{"name", "discord_id"}`) und die betroffenen Objekte:
+`person` (vollständig, bei `person.deleted` nur `discord_id`, `slug`,
+`display_name`), `section`, `order` oder `page`. Rollen-Änderungen kommen als
+`section.updated`. Auch Freigaben und Änderungen im Django-Admin erzeugen
+Events.
+
+Webhooks (aus, solange `TEAM_WEBHOOK_URL` leer ist; nur `https`): POST mit dem
+Event als JSON und den Headern `X-Team-Event`, `X-Team-Event-Id` und
+`X-Team-Signature: t=<unix>,v1=<hex>`, wobei `v1` der HMAC-SHA256 von
+`"<t>.<body>"` mit `TEAM_WEBHOOK_SECRET` ist. Zustellung über Celery mit
+Wiederholung. Alte Events löscht `manage.py prune_team_events --days 90`.
 
 ### Fehler
 
 ```json
-{"error": {"code": "invalid_link", "field": "links[1]",
-           "message_de": "…", "message_en": "…"}}
+{"error": {"code": "insecure", "field": "links[1]",
+           "message_de": "Nur https-Links sind erlaubt.",
+           "message_en": "Only https links are allowed."},
+ "errors": [ … alle Fehler … ]}
 ```
 
-Der Bot zeigt `message_de` direkt an. `PUT` ist idempotent über `discord_id`;
-Admin-Änderungen können `If-Match` mit dem `ETag` senden.
+Der Bot zeigt `message_de` direkt an. Status: 400 Eingabe, 401 Key, 403 Scope,
+404 nicht gefunden, 409 Konflikt (`key_taken`, `discord_id_taken`,
+`default_section`, `invalid_status`), 412 `precondition_failed`, 429
+`rate_limited`. Codes der Links: siehe Tabelle oben (`wrong_host`,
+`insecure`, `missing_profile`, …); weitere: `required`, `too_long`,
+`invalid_value`, `invalid_type`, `unknown_fields`, `profile_not_found`,
+`section_not_found`, `role_not_found`, `image_*`, `discord_user_missing`.
+
+`PUT /me` ist idempotent über die Discord-ID. Personen und die Seite liefern
+einen `ETag`; `PATCH` mit `If-Match` schlägt mit 412 fehl, wenn sich das Objekt
+inzwischen geändert hat.
 
 ## Bot (space-game-bot)
 
