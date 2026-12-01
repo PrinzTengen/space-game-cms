@@ -504,9 +504,13 @@
       }
       const button = thumbnails.children[index];
       if (button) {
+        // The strip is vertical beside the stage on wide screens and horizontal below it on
+        // narrow ones; centre the active thumbnail on both axes (scrollTo clamps the unused one).
+        const box = thumbnails.getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
         thumbnails.scrollTo({
-          top: thumbnails.scrollTop + button.getBoundingClientRect().top
-            - thumbnails.getBoundingClientRect().top - (thumbnails.clientHeight - button.offsetHeight) / 2,
+          top: thumbnails.scrollTop + rect.top - box.top - (thumbnails.clientHeight - rect.height) / 2,
+          left: thumbnails.scrollLeft + rect.left - box.left - (thumbnails.clientWidth - rect.width) / 2,
           behavior: behavior(),
         });
       }
