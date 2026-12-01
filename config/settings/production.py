@@ -24,7 +24,13 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["space-game.gg"])
 
 # DATABASES
 # ------------------------------------------------------------------------------
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+# Gunicorn runs Django under ASGI (UvicornWorker): every request runs in its own
+# thread, so a persistent connection (CONN_MAX_AGE > 0) is never reused or
+# closed and the idle connections pile up until Postgres refuses new clients
+# ("too many clients already"). Django recommends no persistent connections
+# under ASGI, so this is fixed at 0 and a CONN_MAX_AGE in the env is ignored.
+# https://docs.djangoproject.com/en/stable/ref/databases/#persistent-connections
+DATABASES["default"]["CONN_MAX_AGE"] = 0
 
 # CACHES
 # ------------------------------------------------------------------------------
