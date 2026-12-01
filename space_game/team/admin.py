@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.db.models import Q
 from django.utils.html import format_html_join
@@ -24,6 +25,19 @@ from space_game.team.serialize import person_data
 
 def actor_of(request):
     return Actor(name=display_name(request.user))
+
+
+def _apply_review(request, queryset, action):
+    """Run a review action on each person; skip those it does not apply to."""
+    done = 0
+    for person in list(queryset):
+        try:
+            services.review(person, action, actor_of(request))
+        except ValidationError as error:
+            messages.warning(request, f"{person}: {error.messages[0]}")
+        else:
+            done += 1
+    return done
 
 
 def _short(value):
@@ -84,6 +98,7 @@ class PersonAdmin(admin.ModelAdmin):
     search_fields = ["display_name", "discord_name", "discord_id", "bio_de", "bio_en"]
     readonly_fields = [
         "slug",
+        "status",
         "reviewed_by",
         "reviewed_at",
         "reviewing_by",
@@ -157,21 +172,18 @@ class PersonAdmin(admin.ModelAdmin):
 
     @admin.action(description="Approve: show on the team page")
     def approve(self, request, queryset):
-        for person in queryset:
-            services.review(person, "approve", actor_of(request))
-        messages.success(request, f"{queryset.count()} profile(s) approved.")
+        done = _apply_review(request, queryset, "approve")
+        messages.success(request, f"{done} profile(s) approved.")
 
     @admin.action(description="Reject (new profile or changes)")
     def reject(self, request, queryset):
-        for person in queryset:
-            services.review(person, "reject", actor_of(request))
-        messages.success(request, f"{queryset.count()} review(s) rejected.")
+        done = _apply_review(request, queryset, "reject")
+        messages.success(request, f"{done} review(s) rejected.")
 
     @admin.action(description="Hide from the team page")
     def hide(self, request, queryset):
-        for person in queryset:
-            services.review(person, "hide", actor_of(request))
-        messages.success(request, f"{queryset.count()} profile(s) hidden.")
+        done = _apply_review(request, queryset, "hide")
+        messages.success(request, f"{done} profile(s) hidden.")
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -181,6 +193,7 @@ class PersonAdmin(admin.ModelAdmin):
             actor_of(request),
             person=person_data(form.instance),
             resubmitted=False,
+            review=form.instance.review_kind,
             changed=["admin"],
         )
 
@@ -301,7 +314,10 @@ class BotApiKeyAdmin(admin.ModelAdmin):
         return ", ".join(obj.scopes)
 
     def save_model(self, request, obj, form, change):
-        raw = obj.issue() if not change else None
+        # New keys and re-activated keys get a fresh secret: a revoked key
+        # must not work again with its old one.
+        reactivated = change and obj.active and "active" in form.changed_data
+        raw = obj.issue() if not change or reactivated else None
         super().save_model(request, obj, form, change)
         if raw:
             self._show(request, obj, raw)

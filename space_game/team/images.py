@@ -11,6 +11,7 @@ import io
 import uuid
 
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.utils.text import slugify
 from filer.models import Folder
 from filer.models import Image
@@ -114,6 +115,28 @@ def store(image, name, alt=""):
 
 
 def discard(image):
-    """Delete an image the team API created; others stay in the library."""
-    if image is not None and image.folder_id and image.folder.name == FOLDER:
-        image.delete()
+    """Delete an image the team API created, once nothing uses it any more.
+
+    Runs after the transaction commits, so a rollback never leaves a row
+    without its file. Images outside the root "Team" folder stay.
+    """
+    if image is None or not image.folder_id:
+        return
+    folder = image.folder
+    if folder.name != FOLDER or folder.parent_id is not None:
+        return
+    image_id = image.pk
+    transaction.on_commit(lambda: _delete_if_unused(image_id))
+
+
+def _delete_if_unused(image_id):
+    from space_game.team.models import Person  # noqa: PLC0415
+    from space_game.team.models import TeamPage  # noqa: PLC0415
+
+    in_use = (
+        Person.objects.filter(image_id=image_id).exists()
+        or Person.objects.filter(pending_image_id=image_id).exists()
+        or TeamPage.objects.filter(hero_image_id=image_id).exists()
+    )
+    if not in_use:
+        Image.objects.filter(pk=image_id).delete()

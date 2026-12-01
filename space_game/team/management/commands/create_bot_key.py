@@ -50,10 +50,16 @@ class Command(BaseCommand):
         if key is not None and not options["rotate"] and not options["scopes"]:
             msg = f"Key {name} exists. Use --rotate for a new secret or --scopes."
             raise CommandError(msg)
-        key = key or BotApiKey(name=name, scopes=ALL_SCOPES)
+        if key is None and not options["scopes"]:
+            # One key with every scope is one leak away from full admin access.
+            msg = "Pass --scopes for a new key, e.g. --scopes team:self team:events."
+            raise CommandError(msg)
+        key = key or BotApiKey(name=name)
         if options["scopes"]:
             key.scopes = sorted(set(options["scopes"]))
-        raw = key.issue() if (options["rotate"] or key.pk is None) else None
+        # A revoked key never comes back with its old (maybe leaked) secret.
+        renew = options["rotate"] or key.pk is None or not key.active
+        raw = key.issue() if renew else None
         key.active = True
         key.save()
         if raw is None:

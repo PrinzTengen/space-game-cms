@@ -151,6 +151,10 @@ MESSAGES = {
         "Höchstens {max} Links sind erlaubt.",
         "At most {max} links are allowed.",
     ),
+    "invalid_item": (
+        "Jeder Link muss eine Textzeile oder ein Objekt sein.",
+        "Every link must be a text line or an object.",
+    ),
     "unparsable_line": (
         (
             "Zeile „{value}“ bitte als „Plattform Link“ schreiben, "
@@ -306,6 +310,8 @@ def clean_links(items):
     Returns [(platform_key, url)] in input order. Raises a ValidationError
     whose error_dict maps "links[i]" to the coded error.
     """
+    if not isinstance(items, list):
+        raise link_error("invalid_item")
     if len(items) > MAX_LINKS:
         raise link_error("too_many_links", max=MAX_LINKS)
     result, errors, seen = [], {}, set()
@@ -314,6 +320,8 @@ def clean_links(items):
         try:
             if isinstance(item, str):
                 key, url = parse_line(item)
+            elif not isinstance(item, dict):
+                raise link_error("invalid_item")
             elif item.get("text"):
                 key, url = parse_line(item["text"])
             else:

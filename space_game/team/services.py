@@ -25,6 +25,7 @@ from space_game.team.models import PersonLink
 from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
+from space_game.team.models import TeamEvent
 from space_game.team.models import TeamPage
 from space_game.team.serialize import PAGE_TEXT_FIELDS
 from space_game.team.serialize import page_data
@@ -179,6 +180,11 @@ def _replace_links(person, cleaned):
 # ---------------------------------------------------------------------------
 
 
+def _locked(person):
+    """The current row, locked until the request's transaction ends."""
+    return Person.objects.select_for_update().get(pk=person.pk)
+
+
 def get_person(ref):
     """By Discord ID (digits) or slug."""
     ref = str(ref)
@@ -329,14 +335,14 @@ def save_own_profile(discord_id, discord_name, data, actor):
     under review). Edits of an approved profile wait in pending_changes; the
     live version stays on the page until an admin approves them.
     """
-    person = Person.objects.filter(discord_id=discord_id).first()
+    person = Person.objects.select_for_update().filter(discord_id=discord_id).first()
     created = person is None
     if created:
         person = Person(discord_id=discord_id)
         _new_person_status(person)
     person.discord_name = discord_name[:100]
     resubmitted = False
-    if person.is_live:
+    if person.is_live and not created:
         before = person.pending_changes
         _stage_changes(person, data)
         if person.pending_changes != before:
@@ -357,8 +363,15 @@ def save_own_profile(discord_id, discord_name, data, actor):
         resubmitted = person.status == Person.REJECTED
         if resubmitted:
             person.status = Person.PENDING
+        if not created:
+            # Whoever reviewed the old version has to look again.
             person.reviewing_by, person.reviewing_at = "", None
-        person.save()
+        try:
+            with transaction.atomic():
+                person.save()
+        except IntegrityError:
+            # Two first requests of the same member at once.
+            raise team_error("discord_id_taken", field="discord_id") from None
         _save_relations(person, cleaned_links, cleaned_responsibilities)
         if created:
             _join_default_section(person)
@@ -400,6 +413,7 @@ def create_person(data, actor):
 @transaction.atomic
 def update_person(person, data, actor):
     """Admin: change the live profile directly."""
+    person = _locked(person)
     cleaned = _apply_person(person, data, ADMIN_PERSON_FIELDS)
     person.save()
     _save_relations(person, *cleaned)
@@ -416,13 +430,27 @@ def update_person(person, data, actor):
 
 @transaction.atomic
 def delete_person(person, actor):
+    person = _locked(person)
     ref = person_ref(person)
     image = person.image if person.image_source != "none" else None
     pending = person.pending_image
     person.delete()
     images.discard(image)
     images.discard(pending)
+    _scrub_events(ref)
     emit("person.deleted", actor, person=ref)
+
+
+def _scrub_events(ref):
+    """Old events of a deleted person keep only who it was, not the profile."""
+    lookup = (
+        {"payload__person__discord_id": ref["discord_id"]}
+        if ref["discord_id"]
+        else {"payload__person__slug": ref["slug"]}
+    )
+    for event in TeamEvent.objects.filter(**lookup).only("payload"):
+        event.payload = {**event.payload, "person": ref}
+        event.save(update_fields=["payload"])
 
 
 REVIEW = {
@@ -436,6 +464,7 @@ REVIEW = {
 @transaction.atomic
 def claim_review(person, actor):
     """An admin takes the open review (button "Ich prüfe das")."""
+    person = _locked(person)
     kind = person.review_kind
     if kind is None:
         raise team_error("nothing_to_review")
@@ -452,6 +481,7 @@ def review(person, action, actor, note="", memberships=None):
 
     Rejecting changes keeps the live profile and drops the changes.
     """
+    person = _locked(person)
     status, event_type = REVIEW[action]
     if action == "restore" and person.status not in {Person.HIDDEN, Person.REJECTED}:
         raise team_error("invalid_status", status=person.status)
@@ -459,12 +489,17 @@ def review(person, action, actor, note="", memberships=None):
         raise team_error("too_long", field="reason", max=300)
     note = note.strip()
     kind = person.review_kind
+    if action in {"approve", "reject"} and kind is None:
+        # A second click or a second admin: the decision was already made.
+        raise team_error("nothing_to_review")
     if memberships is not None:
         _set_memberships(person, memberships)
-    if action == "approve" and person.has_pending_changes:
-        _apply_pending(person)
-    if action == "reject" and kind == "changes":
-        _clear_pending(person)
+    if kind == "changes" and action in {"approve", "reject"}:
+        if action == "approve":
+            _apply_pending(person)
+        else:
+            _clear_pending(person)
+        # The profile keeps its status: a hidden one stays hidden.
         person.reviewing_by, person.reviewing_at = "", None
         person.reviewed_by = actor.review_label
         person.reviewed_at = timezone.now()
@@ -526,6 +561,7 @@ def _set_memberships(person, items):
 
 @transaction.atomic
 def set_memberships(person, items, actor):
+    person = _locked(person)
     _set_memberships(person, items)
     emit("membership.changed", actor, person=person_data(person))
     return person
@@ -534,6 +570,7 @@ def set_memberships(person, items, actor):
 @transaction.atomic
 def add_membership(person, item, actor):
     """Add one section (or change the role in it); other sections stay."""
+    person = _locked(person)
     if not isinstance(item, dict):
         raise team_error("invalid_type", field="body", expected="{section, role}")
     ((section, role, order),) = _membership_items([item])
@@ -548,6 +585,7 @@ def add_membership(person, item, actor):
 
 @transaction.atomic
 def remove_membership(person, section_key, actor):
+    person = _locked(person)
     section = _section(section_key, field=None)
     deleted, _ = person.memberships.filter(section=section).delete()
     if not deleted:
@@ -559,6 +597,7 @@ def remove_membership(person, section_key, actor):
 @transaction.atomic
 def set_person_image(person, source, upload, actor, *, direct=False):
     """New image; for a live profile it waits for review unless direct."""
+    person = _locked(person)
     if source not in {"upload", "discord"}:
         raise team_error("image_source", field="source")
     stored = images.store(
@@ -575,6 +614,8 @@ def set_person_image(person, source, upload, actor, *, direct=False):
         person.image, person.image_source = stored, source
         if old is not None and old.pk != stored.pk:
             images.discard(old)
+        if not direct:
+            person.reviewing_by, person.reviewing_at = "", None
     person.save()
     emit(
         "person.updated",
@@ -590,6 +631,7 @@ def set_person_image(person, source, upload, actor, *, direct=False):
 @transaction.atomic
 def clear_person_image(person, actor, *, direct=False):
     """No image (person icon); for a live profile it waits for review."""
+    person = _locked(person)
     if person.is_live and not direct:
         images.discard(person.pending_image)
         person.pending_image = None
@@ -624,6 +666,22 @@ def get_responsibility(key):
     return item
 
 
+def _rename_pending_responsibility(old_key, new_key):
+    """Keep waiting changes in line when a responsibility is renamed or deleted."""
+    for person in Person.objects.select_for_update().filter(
+        pending_changes__responsibilities__contains=[old_key],
+    ):
+        keys = [
+            new_key if key == old_key else key
+            for key in person.pending_changes["responsibilities"]
+        ]
+        person.pending_changes = {
+            **person.pending_changes,
+            "responsibilities": [key for key in keys if key],
+        }
+        person.save(update_fields=["pending_changes"])
+
+
 @transaction.atomic
 def create_responsibility(data, actor):
     _check_keys(data, RESPONSIBILITY_INPUT)
@@ -647,6 +705,8 @@ def update_responsibility(item, data, actor):
     assign(item, data, RESPONSIBILITY_INPUT - {"key"})
     full_clean(item)
     _save_unique(item, item.key)
+    if old_key != item.key:
+        _rename_pending_responsibility(old_key, item.key)
     emit(
         "responsibility.updated",
         actor,
@@ -660,6 +720,7 @@ def update_responsibility(item, data, actor):
 def delete_responsibility(item, actor):
     key = item.key
     item.delete()  # cards lose the tag
+    _rename_pending_responsibility(key, None)
     emit("responsibility.deleted", actor, responsibility={"key": key})
 
 

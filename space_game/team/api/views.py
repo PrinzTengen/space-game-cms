@@ -10,6 +10,7 @@ import math
 import re
 from contextlib import ExitStack
 
+from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError
 from django.db.models import Count
@@ -36,6 +37,7 @@ from space_game.team.api.auth import BotKeyAuthentication
 from space_game.team.api.auth import DiscordUserThrottle
 from space_game.team.api.auth import KeyScope
 from space_game.team.api.auth import KeyThrottle
+from space_game.team.api.auth import SelfDeleteThrottle
 from space_game.team.api.auth import discord_actor
 from space_game.team.errors import entries
 from space_game.team.errors import team_error
@@ -55,6 +57,7 @@ NOT_FOUND_CODES = {
     "section_not_found",
     "role_not_found",
 }
+FORBIDDEN_CODES = {"https_required"}
 CONFLICT_CODES = {
     "key_taken",
     "discord_id_taken",
@@ -85,6 +88,10 @@ def _status_for(errors):
         return status.HTTP_404_NOT_FOUND
     if first.get("code") in CONFLICT_CODES:
         return status.HTTP_409_CONFLICT
+    if first.get("code") in FORBIDDEN_CODES:
+        return status.HTTP_403_FORBIDDEN
+    if first.get("code") == "too_large":
+        return status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
     if first.get("code") == "precondition_failed":
         return status.HTTP_412_PRECONDITION_FAILED
     return status.HTTP_400_BAD_REQUEST
@@ -137,13 +144,23 @@ def team_exception_handler(exc, context):
     )
 
 
+class SafeJSONParser(JSONParser):
+    """Deeply nested JSON is a bad request, not a crash."""
+
+    def parse(self, stream, media_type=None, parser_context=None):
+        try:
+            return super().parse(stream, media_type, parser_context)
+        except RecursionError:
+            raise exceptions.ParseError(detail="JSON nested too deeply") from None
+
+
 class TeamApiView(APIView):
     """Base: bot key auth, scope check, rate limits, audit as the Discord user."""
 
     authentication_classes = [BotKeyAuthentication]
     permission_classes = [KeyScope]
     throttle_classes = [KeyThrottle, DiscordUserThrottle]
-    parser_classes = [JSONParser, MultiPartParser, FormParser]
+    parser_classes = [SafeJSONParser, MultiPartParser, FormParser]
     required_scope = ADMIN
     discord_user = "writes"  # "always", "writes" or "never"
 
@@ -157,6 +174,12 @@ class TeamApiView(APIView):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
+        try:
+            length = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            raise exceptions.ParseError(detail="Invalid Content-Length") from None
+        if length > settings.TEAM_API_MAX_BODY:
+            raise team_error("too_large", max=settings.TEAM_API_MAX_BODY // 2**20)
         required = self.discord_user == "always" or (
             self.discord_user == "writes" and request.method not in SAFE_METHODS
         )
@@ -164,7 +187,14 @@ class TeamApiView(APIView):
         self.audit_stack.enter_context(
             audit.scope(
                 source="bot",
-                client=f"Bot key: {request.auth.name}",
+                client=(
+                    f"Bot key: {request.auth.name}"
+                    + (
+                        f" · Discord {self.actor.discord_id}"
+                        if self.actor.discord_id
+                        else ""
+                    )
+                )[:120],
                 ip=audit.client_ip(request),
                 actor_name=self.actor.label,
             ),
@@ -212,6 +242,7 @@ class TeamApiView(APIView):
 class MeView(TeamApiView):
     required_scope = SELF
     discord_user = "always"
+    throttle_classes = [*TeamApiView.throttle_classes, SelfDeleteThrottle]
 
     def own(self):
         person = Person.objects.filter(discord_id=self.actor.discord_id).first()
@@ -244,6 +275,7 @@ class MeView(TeamApiView):
 
 class MeImageView(MeView):
     parser_classes = [MultiPartParser]
+    throttle_classes = TeamApiView.throttle_classes
     http_method_names = ["put", "delete", "options"]
 
     @doc("Set the own image (multipart: image, source=upload|discord)", body=True)
@@ -360,8 +392,11 @@ class ReviewView(TeamApiView):
         data = self.body(request) or {}
         if not isinstance(data, dict):
             raise team_error("invalid_type", field_name="body", expected="{…}")
+        person = services.get_person(ref)
+        # The admin decides on the version they saw: the bot sends its ETag.
+        self.check_if_match(request, person)
         person = services.review(
-            services.get_person(ref),
+            person,
             self.action,
             self.actor,
             note=data.get("reason") or data.get("note") or "",

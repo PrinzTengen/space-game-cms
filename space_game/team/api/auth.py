@@ -2,7 +2,10 @@
 
 # ruff: noqa: EM101 - team_error() takes a message code, not a message
 
+import contextlib
 import re
+import unicodedata
+from urllib.parse import unquote
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
@@ -30,6 +33,8 @@ class BotKeyAuthentication(BaseAuthentication):
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer "):
             return None
+        if settings.TEAM_API_REQUIRE_HTTPS and not request.is_secure():
+            raise team_error("https_required")
         key = BotApiKey.authenticate(header[len("Bearer ") :].strip())
         if key is None:
             raise AuthenticationFailed
@@ -66,8 +71,7 @@ class KeyScope(BasePermission):
 def discord_actor(request, *, required):
     """The Discord member the bot acts for, from the X-Discord-User-* headers."""
     user_id = request.headers.get("X-Discord-User-Id", "").strip()
-    name = CONTROL_CHARS.sub("", request.headers.get("X-Discord-User-Name", ""))
-    name = name.strip()[:100]
+    name = clean_name(request.headers.get("X-Discord-User-Name", ""))
     if not user_id or not name:
         if required:
             raise team_error("discord_user_missing")
@@ -78,8 +82,26 @@ def discord_actor(request, *, required):
     return Actor(name=name, discord_id=user_id)
 
 
+def clean_name(raw):
+    """Display name from the header: percent-encoded UTF-8 (raw text still works).
+
+    Control and format characters (bidi overrides, zero-width) are removed so
+    a name cannot rearrange audit entries.
+    """
+    text = unquote(raw)
+    with contextlib.suppress(UnicodeEncodeError, UnicodeDecodeError):
+        text = text.encode("latin-1").decode("utf-8")  # raw UTF-8 bytes
+    text = "".join(
+        char for char in text if unicodedata.category(char) not in {"Cc", "Cf"}
+    )
+    return " ".join(text.split())[:100]
+
+
+DEFAULT_RATES = {"key": "600/min", "discord_user": "20/min", "self_delete": "10/hour"}
+
+
 def _rate(name):
-    return settings.TEAM_API_RATES[name]
+    return settings.TEAM_API_RATES.get(name, DEFAULT_RATES[name])
 
 
 class KeyThrottle(SimpleRateThrottle):
@@ -93,6 +115,21 @@ class KeyThrottle(SimpleRateThrottle):
         if not isinstance(key, BotApiKey):
             return None
         return f"throttle_team_key_{key.pk}"
+
+
+class SelfDeleteThrottle(SimpleRateThrottle):
+    """Deleting an own profile: a few per key and hour."""
+
+    scope = "team_self_delete"
+
+    def get_rate(self):
+        return _rate("self_delete")
+
+    def get_cache_key(self, request, view):
+        key = request.auth
+        if request.method != "DELETE" or not isinstance(key, BotApiKey):
+            return None
+        return f"throttle_team_self_delete_{key.pk}"
 
 
 class DiscordUserThrottle(SimpleRateThrottle):

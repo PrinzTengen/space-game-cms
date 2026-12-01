@@ -131,6 +131,14 @@ MESSAGES = {
         "Für dieses Profil wartet gerade nichts auf Freigabe.",
         "Nothing is waiting for review on this profile.",
     ),
+    "https_required": (
+        "Die Bot-API ist nur über HTTPS erreichbar.",
+        "The bot API only accepts HTTPS.",
+    ),
+    "too_large": (
+        "Die Anfrage ist größer als {max} MB.",
+        "The request is larger than {max} MB.",
+    ),
     "invalid_status": (
         "Das geht im Status „{status}“ nicht.",
         "Not possible in status “{status}”.",

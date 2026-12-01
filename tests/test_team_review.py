@@ -84,7 +84,11 @@ def test_responsibilities_are_chosen_from_the_list(bot):
 
 
 @pytest.mark.django_db
-def test_edits_of_a_live_profile_wait_for_review(bot, live, client):
+def test_edits_of_a_live_profile_wait_for_review(
+    bot,
+    live,
+    django_capture_on_commit_callbacks,
+):
     first_image = live.image
     response = bot(
         "put",
@@ -126,7 +130,8 @@ def test_edits_of_a_live_profile_wait_for_review(bot, live, client):
     assert event.payload["kind"] == "changes"
     assert event.as_dict()["actor"]["name"] == ADMIN[1]
 
-    approved = bot("post", f"/people/{MIRA[0]}/approve", user=ADMIN).json()
+    with django_capture_on_commit_callbacks(execute=True):
+        approved = bot("post", f"/people/{MIRA[0]}/approve", user=ADMIN).json()
     assert approved["bio_de"] == "Baut Shader und Nebel."
     assert approved["pending_changes"] is None
     assert approved["review"] == {
@@ -181,3 +186,67 @@ def test_new_profiles_change_directly_and_card_shows_responsibility(bot, client)
     approved = bot("post", f"/people/{MIRA[0]}/approve", user=ADMIN).json()
     assert approved["review"]["reviewing_by"] is None
     assert Responsibility.objects.get(key="game").people.count() == 1
+
+
+@pytest.mark.django_db
+def test_decisions_need_an_open_review_and_keep_the_status(bot, live):
+    # Nothing waiting: a second click must not take the live profile down.
+    response = bot("post", f"/people/{MIRA[0]}/reject", user=ADMIN)
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()["error"]["code"] == "nothing_to_review"
+    assert Person.objects.get(pk=live.pk).status == Person.ACTIVE
+
+    # Approving changes of a hidden profile keeps it hidden.
+    bot("post", f"/people/{MIRA[0]}/hide", user=ADMIN)
+    bot("put", "/me", {"bio_de": "Neuer Text."})
+    approved = bot("post", f"/people/{MIRA[0]}/approve", user=ADMIN).json()
+    assert approved["status"] == "hidden"
+    assert approved["bio_de"] == "Neuer Text."
+
+
+@pytest.mark.django_db
+def test_renamed_responsibility_follows_waiting_changes(bot, live):
+    bot("put", "/me", {"responsibilities": ["game", "design"]})
+    bot("patch", "/responsibilities/design", {"key": "gamedesign"})
+    pending = Person.objects.get(pk=live.pk).pending_changes
+    assert pending["responsibilities"] == ["game", "gamedesign"]
+    bot("delete", "/responsibilities/gamedesign")
+    pending = Person.objects.get(pk=live.pk).pending_changes
+    assert pending["responsibilities"] == ["game"]
+
+
+@pytest.mark.django_db
+def test_replaced_images_are_deleted_after_commit(
+    bot,
+    live,
+    django_capture_on_commit_callbacks,
+):
+    first = Person.objects.get(pk=live.pk).image
+    bot("put", "/me/image", {"source": "upload"}, files={"image": png(color=(1, 2, 3))})
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        bot("post", f"/people/{MIRA[0]}/approve", user=ADMIN)
+    assert type(first).objects.filter(pk=first.pk).exists()  # not before the commit
+    for callback in callbacks:
+        callback()
+    assert not type(first).objects.filter(pk=first.pk).exists()
+    current = Person.objects.get(pk=live.pk).image
+    assert current is not None
+    assert type(current).objects.filter(pk=current.pk).exists()
+
+
+@pytest.mark.django_db
+def test_admin_bulk_actions_count_and_skip(client, bot, live):
+    from django.urls import reverse  # noqa: PLC0415
+
+    from space_game.users.tests.factories import UserFactory  # noqa: PLC0415
+
+    client.force_login(UserFactory(is_superuser=True, is_staff=True))
+    waiting = Person.objects.create(display_name="Waiting")
+    response = client.post(
+        reverse("admin:team_person_changelist"),
+        {"action": "approve", "_selected_action": [waiting.pk, live.pk]},
+        follow=True,
+    )
+    shown = [str(message) for message in response.context["messages"]]
+    assert "1 profile(s) approved." in shown
+    assert any("Mira Keller" in message for message in shown)  # skipped, nothing open

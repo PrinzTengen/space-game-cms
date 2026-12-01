@@ -266,3 +266,28 @@ Ablehnen (Grund optional) und „Ich prüfe das“; Ping an `TEAM_ADMIN_ROLE_IDS
 Direktnachricht bei eingereicht, in Prüfung, online, abgelehnt. Env:
 `TEAM_ENABLED`, `CMS_API_URL`, `CMS_API_KEY`, `PROFILE_CHANNEL_ID`,
 `PROFILE_REVIEW_CHANNEL_ID`, `TEAM_ADMIN_ROLE_IDS`, `TEAM_POLL_SECONDS`.
+
+## Sicherheit (Stand nach dem Review)
+
+- **Nur HTTPS:** In Produktion nimmt die API den Key nur über HTTPS an
+  (`TEAM_API_REQUIRE_HTTPS`, Standard `true`). Nur wenn der Bot über ein privates
+  Netz direkt mit dem Container spricht, darf es `false` sein.
+- **Keys:** Neue Keys brauchen `--scopes`; am besten getrennte Keys für
+  `team:self`, `team:admin` und `team:events`. Ein gesperrter Key bekommt beim
+  Reaktivieren immer ein neues Geheimnis.
+- **Freigeben/Ablehnen** schickt `If-Match` mit dem ETag der Fassung, die der Admin
+  gesehen hat (412, wenn die Person inzwischen geändert hat). Ändert die Person ihr
+  Profil, während jemand prüft, wird „In Prüfung“ zurückgesetzt. Ohne offene
+  Prüfung antworten beide mit 409 `nothing_to_review`.
+- **Discord-Name:** `X-Discord-User-Name` als prozentkodiertes UTF-8 senden.
+  Steuer- und Formatzeichen (z. B. Richtungswechsel) werden entfernt; im Audit-Log
+  steht die Discord-ID getrennt vom Namen.
+- **Grenzen:** Anfragen höchstens 6 MB (auch in nginx), JSON-Verschachtelung wird
+  abgefangen, eigenes Profil löschen höchstens 10-mal pro Stunde und Key.
+- **Datensparsamkeit:** Events älter als `TEAM_EVENT_RETENTION_DAYS` (90) löscht
+  ein täglicher Celery-Task; wird eine Person gelöscht, behalten alte Events nur
+  ihre ID, ihren Slug und ihren Namen.
+- **Bewusst so gelassen:** Profil-Links haben kein `nofollow`, weil sie echte
+  Backlinks für die Mitwirkenden sein sollen und jedes Profil vorher geprüft wird.
+  Noch nicht freigegebene Bilder liegen unter einer zufälligen, nicht verlinkten
+  URL; der Bot braucht sie für die Vorschau im Review-Kanal.

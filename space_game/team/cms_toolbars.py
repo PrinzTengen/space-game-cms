@@ -18,7 +18,8 @@ MENU_ID = "team-page"
 class TeamPageToolbar(CMSToolbar):
     def populate(self):
         page = self.request.current_page
-        if page is None or page.application_urls != "TeamApphook":
+        # current_page is a lazy object: test its value, not identity with None.
+        if not page or getattr(page, "application_urls", None) != "TeamApphook":
             return
         user = self.request.user
         entries = []

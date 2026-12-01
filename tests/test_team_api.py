@@ -19,6 +19,7 @@ from space_game.team import images
 from space_game.team.models import BotApiKey
 from space_game.team.models import Membership
 from space_game.team.models import Person
+from space_game.team.models import Responsibility
 from space_game.team.models import Section
 from space_game.team.models import SectionRole
 from space_game.team.models import TeamEvent
@@ -34,8 +35,24 @@ def _fresh_rate_limits():
     cache.clear()
 
 
+# The list migration 0003 seeds; tests that flush the database lose it.
+RESPONSIBILITIES = [
+    ("moderation", "Moderation", "Moderation"),
+    ("web", "Webentwicklung", "Web Development"),
+    ("game", "Spielentwicklung", "Game Development"),
+    ("design", "Game Design", "Game Design"),
+    ("community", "Community", "Community"),
+    ("accessibility", "Barrierefreiheit", "Accessibility"),
+]
+
+
 @pytest.fixture
 def team(db):
+    for order, (key, de, en) in enumerate(RESPONSIBILITIES):
+        Responsibility.objects.get_or_create(
+            key=key,
+            defaults={"label_de": de, "label_en": en, "order": order},
+        )
     page = TeamPage.current()
     contributors = Section.objects.create(
         team_page=page,
@@ -177,7 +194,7 @@ def test_own_profile_lifecycle_with_review_and_audit(bot, team, client):
     assert event.as_dict()["person"]["display_name"] == "Mira Keller"
     audit = AuditEvent.objects.filter(source="bot", model="team.person").first()
     assert audit.actor_name == f"Mira (Discord {MIRA[0]})"
-    assert audit.client == "Bot key: bot"
+    assert audit.client == f"Bot key: bot · Discord {MIRA[0]}"
 
     response = bot(
         "put",
@@ -218,7 +235,12 @@ def test_own_profile_lifecycle_with_review_and_audit(bot, team, client):
 
 
 @pytest.mark.django_db
-def test_images_are_cropped_cleaned_and_replaceable(bot, team, monkeypatch):
+def test_images_are_cropped_cleaned_and_replaceable(
+    bot,
+    team,
+    monkeypatch,
+    django_capture_on_commit_callbacks,
+):
     bot("put", "/me", {"display_name": "Mira", "responsibilities": ["game"]})
     response = bot("put", "/me/image", {"source": "discord"}, files={"image": png()})
     assert response.status_code == HTTPStatus.OK, response.json()
@@ -232,7 +254,8 @@ def test_images_are_cropped_cleaned_and_replaceable(bot, team, monkeypatch):
         assert stored.format == "WEBP"
     assert first.folder.name == "Team"
 
-    response = bot("put", "/me/image", {"source": "upload"}, files={"image": png()})
+    with django_capture_on_commit_callbacks(execute=True):
+        response = bot("put", "/me/image", {"source": "upload"}, files={"image": png()})
     assert response.json()["image"]["source"] == "upload"
     assert not type(first).objects.filter(pk=first.pk).exists()  # old one deleted
 

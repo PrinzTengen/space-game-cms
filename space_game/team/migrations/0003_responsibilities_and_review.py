@@ -31,10 +31,15 @@ def tags_to_responsibilities(apps, schema_editor):
     for person in Person.objects.exclude(tags=[]):
         chosen = []
         for tag in person.tags or []:
-            de, en = tag.get("de", ""), tag.get("en", "")
-            item = Responsibility.objects.filter(
-                models.Q(label_de__iexact=de) | models.Q(label_en__iexact=en),
-            ).first() if (de or en) else None
+            if not isinstance(tag, dict):
+                continue
+            de, en = str(tag.get("de") or ""), str(tag.get("en") or "")
+            match = models.Q()
+            if de:
+                match |= models.Q(label_de__iexact=de)
+            if en:
+                match |= models.Q(label_en__iexact=en)
+            item = Responsibility.objects.filter(match).first() if (de or en) else None
             if item is None and (de or en):
                 item, _ = Responsibility.objects.get_or_create(
                     key=slugify(en or de)[:40] or "tag",

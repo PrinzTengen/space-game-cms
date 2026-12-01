@@ -45,6 +45,7 @@ CACHES = {
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-proxy-ssl-header
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+TEAM_API_REQUIRE_HTTPS = env.bool("TEAM_API_REQUIRE_HTTPS", default=True)
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-ssl-redirect
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
 # Secure cookies need HTTPS. DJANGO_SECURE_COOKIES=False only for plain-HTTP

@@ -341,7 +341,8 @@ class Person(models.Model):
 class PersonLink(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="links")
     platform = models.CharField(max_length=20, choices=links.CHOICES)
-    url = models.URLField(
+    # CharField: clean() turns "@name" into a URL; a URLField would refuse it first.
+    url = models.CharField(
         max_length=links.MAX_URL_LENGTH,
         help_text="Full URL or a user name such as @name; it is normalized.",
     )
