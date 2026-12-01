@@ -193,18 +193,74 @@
   .gallery-slide { height: 100%; aspect-ratio: auto; }
 }
 
+// Phones and portrait tablets: the stage takes the full width at 16:9 and the
+// thumbnails move into a horizontally scrollable strip below it.
+@media (max-width: 991.98px) {
+  .gallery-viewer.has-thumbnails { grid-template-columns: minmax(0, 1fr); }
+  .gallery-slide { aspect-ratio: 16 / 9; }
+
+  .gallery-thumbnails {
+    position: static;
+    flex-direction: row;
+    gap: .5rem;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: .25rem;
+    padding: .25rem;
+  }
+
+  .gallery-thumbnail { width: 6rem; min-height: 2.75rem; scroll-snap-align: start; }
+
+  .gallery-viewer:fullscreen.has-thumbnails,
+  .gallery-viewer.is-expanded.has-thumbnails { grid-template-rows: minmax(0, 1fr) auto; }
+}
+
 @media (max-width: 575.98px) {
-  .gallery-viewer { gap: .5rem; }
-  .gallery-viewer.has-thumbnails { grid-template-columns: minmax(0, 1fr) 3.75rem; }
-  .gallery-caption { inset-inline: .75rem; bottom: .75rem; padding-left: .5rem; font-size: .7rem; }
+  // Near full-bleed: give the photos the gutter back on narrow screens.
+  .gallery-viewer { gap: .5rem; margin-inline: calc(-1 * var(--sg-gutter)); }
+  .gallery-track { border-inline: 0; }
+  .gallery-thumbnails { padding-inline: var(--sg-gutter); scroll-padding-inline: var(--sg-gutter); }
+  .gallery-thumbnail { width: 5.5rem; }
+
+  // The caption sits below the photo so it never covers the image or the controls.
+  .gallery-slide {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+
+    &::after { display: none; }
+  }
+
+  .gallery-photo { flex: none; height: auto; aspect-ratio: 16 / 9; }
+
+  .gallery-caption {
+    position: static;
+    margin: .6rem var(--sg-gutter) .75rem;
+    padding-left: .6rem;
+    color: $body-color;
+    font-size: .8rem;
+    text-shadow: none;
+  }
+
+  .space-gallery.is-ready .gallery-photo { transform: none; }
+
   .gallery-count { top: .5rem; left: .5rem; font-size: .65rem; padding: .2rem .4rem; }
-  .gallery-arrow, .gallery-fullscreen { width: 2.75rem; height: 2.75rem; }
+  .gallery-arrow, .gallery-fullscreen { width: 2.75rem; height: 2.75rem; background: rgba($body-bg, .6); }
+  .gallery-arrow { font-size: 1rem; }
+  // Centre the arrows on the 16:9 photo (percent margins resolve against the width).
+  .gallery-arrow { top: 0; margin-top: calc(28.125% - 1.375rem); transform: none; }
   .gallery-arrow-prev { left: .5rem; }
   .gallery-arrow-next { right: .5rem; }
   .gallery-fullscreen { top: .5rem; right: .5rem; }
-  .gallery-thumbnails { gap: .5rem; }
-  .gallery-slide { aspect-ratio: 2 / 1; }
-  .gallery-viewer:fullscreen, .gallery-viewer.is-expanded { padding: .5rem; }
+
+  .gallery-viewer:fullscreen, .gallery-viewer.is-expanded {
+    margin-inline: 0;
+    padding: .5rem;
+
+    .gallery-photo { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+    .gallery-arrow { top: 50%; margin-top: 0; transform: translateY(-50%); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
