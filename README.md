@@ -34,14 +34,31 @@ ein erneuter Aufruf überschreibt nach der ersten Übernahme keine redaktionelle
 Die Sprachauswahl arbeitet mit Djangos Sprach-Cookie.
 
 Die ZIP enthält keine Launcher-Dateien. Der Download ist öffentlich und benötigt
-weder Anmeldung noch Discord-Konto. Im jeweiligen **Space Game Launcher Platform**-
-Plugin lässt sich unter **Launcher file** eine Datei über django-filer auswählen
-oder direkt per Drag-and-drop hochladen. Alternativ können eine externe HTTPS-URL
-im Plugin oder Standard-URLs in der Django-Umgebung verwendet werden:
+weder Anmeldung noch Discord-Konto. Plattformen: Windows (`win`), Linux (`linux`),
+Mac mit Apple Silicon (`mac-arm`) und Mac mit Intel (`mac-intel`), jeweils unter
+`/launcher/<plattform>/`. Die Liste steht in `space_game/theme/downloads.py`
+(`LAUNCHER_PLATFORMS`). Ohne `?platform=` wählt die Download-Seite das System des
+Besuchers vor; macOS startet auf Apple Silicon, Intel ist einen Klick entfernt.
+
+Im jeweiligen **Space Game Launcher Platform**-Plugin lässt sich unter
+**Launcher file** eine Datei über django-filer auswählen oder direkt per
+Drag-and-drop hochladen. Alternativ können eine externe HTTPS-URL im Plugin oder
+die Standard-URLs der Django-Umgebung verwendet werden. Ohne Angabe zeigen sie auf
+die festen Links des Spielteams, die immer den aktuellen Launcher liefern:
 
 ```dotenv
-SPACE_GAME_WINDOWS_DOWNLOAD_URL=
-SPACE_GAME_LINUX_DOWNLOAD_URL=
+SPACE_GAME_WINDOWS_DOWNLOAD_URL=https://spacegame.monkey.cab/download/launcher/SpaceGameLauncher-Windows.exe
+SPACE_GAME_LINUX_DOWNLOAD_URL=https://spacegame.monkey.cab/download/launcher/SpaceGameLauncher-Linux.tar.gz
+SPACE_GAME_MAC_ARM_DOWNLOAD_URL=https://spacegame.monkey.cab/download/launcher/SpaceGameLauncher-Mac-AppleSilicon.zip
+SPACE_GAME_MAC_INTEL_DOWNLOAD_URL=https://spacegame.monkey.cab/download/launcher/SpaceGameLauncher-Mac-Intel.zip
+```
+
+Bestehenden Download-Seiten fehlen die Mac-Plattformen. Sie lassen sich im CMS
+ergänzen oder als neue veröffentlichte Version pro Sprache anlegen (bearbeitete
+Entwürfe bleiben unangetastet):
+
+```bash
+docker compose -f docker-compose.local.yml exec django python manage.py install_download_plugins --username DEIN_ADMIN --add-missing-platforms
 ```
 
 Die ausgewählte Datei hat Vorrang vor Plugin-URL und Umgebungswert. Dateiname und
@@ -70,9 +87,20 @@ docker compose -f docker-compose.local.yml exec django python manage.py install_
 ```
 
 Der Befehl (auch Teil von `apply_design_system`) legt den Footer in DE und EN mit
-den Standardlinks an und überschreibt keine vorhandenen Inhalte. Der Twitch-Link
-wird nur angelegt, wenn `SPACE_GAME_TWITCH_URL` gesetzt ist; sonst wird er im CMS
-im Slot **Community** ergänzt.
+den Standardlinks an und überschreibt keine vorhandenen Inhalte. Die Community- und
+Rechtslinks kommen aus der Umgebung; ein leerer Wert lässt den Link weg. Dieselben
+Werte nutzt der Fallback-Footer, Impressum und Datenschutz stehen so auf jeder Seite:
+
+```dotenv
+SPACE_GAME_DISCORD_URL=https://discord.gg/TeGQrqprRM
+SPACE_GAME_YOUTUBE_URL=https://www.youtube.com/@monkeycabstudio
+SPACE_GAME_TWITCH_URL=https://www.twitch.tv/monkeycab
+SPACE_GAME_IMPRINT_URL=https://monkey.cab/impressum.html
+SPACE_GAME_PRIVACY_URL=https://monkey.cab/datenschutz.html
+```
+
+Was auf der Live-Seite im CMS nachzuziehen ist, steht in
+`docs/live-content-update.md`.
 
 
 ### Cookie-Banner
