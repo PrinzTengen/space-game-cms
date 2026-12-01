@@ -1,0 +1,35 @@
+<article class="sg-contributor"
+         aria-labelledby="person-{{ entry.key }}-{{ card.person.pk }}">
+  {% if card.image %}
+    <img class="sg-contributor-portrait"
+         src="{{ card.image.url }}"
+         alt=""
+         width="88"
+         height="88"
+         loading="lazy"
+         decoding="async" />
+  {% else %}
+    <span class="sg-contributor-portrait sg-contributor-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+      </svg>
+    </span>
+  {% endif %}
+  <h3 id="person-{{ entry.key }}-{{ card.person.pk }}">{{ card.name }}</h3>
+  {% if card.tags %}
+    <ul class="sg-contributor-roles" role="list">
+      {% for tag in card.tags %}<li class="sg-contributor-role">{{ tag }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if card.bio %}<p class="sg-contributor-bio">{{ card.bio }}</p>{% endif %}
+  {% if card.links %}
+    <ul class="sg-contributor-links" role="list">
+      {% for label, url in card.links %}
+        <li>
+          <a href="{{ url }}" rel="me noopener" aria-label="{{ label }} · {{ card.name }}">{{ label }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</article>

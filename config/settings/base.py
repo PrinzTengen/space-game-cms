@@ -142,6 +142,7 @@ LOCAL_APPS = [
     "space_game.control",
     "space_game.users",
     "space_game.theme",
+    "space_game.team",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps

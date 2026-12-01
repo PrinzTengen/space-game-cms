@@ -1,0 +1,191 @@
+# Team-Seite und Bot-API
+
+Gemeinsamer Plan für das CMS (`space-game-cms`) und den Discord-Bot
+(`space-game-bot`). Die Contributor-Seite wird zu einer Apphook-Seite, deren
+gesamter Inhalt aus Datenbank-Models kommt und über eine API steuerbar ist.
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+| --- | --- |
+| Freigabe | Neue Profile sind erst nach Admin-Freigabe sichtbar. Der Bot pingt Admins im Review-Kanal oder per DM mit **Ja/Nein**-Buttons. |
+| Sektionen | Eine Person kann in mehreren Sektionen sein (z. B. Lead in Engineering und Mitglied im Core Team). |
+| Seiten | Eine Team-Seite: die Contributor-Seite mit dem Apphook `TeamApphook`. Das Datenmodell hängt an `TeamPage`, damit später mehrere Seiten möglich sind. |
+| Bot ↔ CMS | Der Bot hat keine Domain und keinen gesicherten Eingang. Er **fragt das CMS ab** (`GET /events`, alle 15 s), statt Webhooks zu empfangen. Webhooks werden serverseitig gebaut, bleiben aber aus, bis der Bot eine Domain mit HTTPS hat. |
+| Bild | Pro Profil wählbar: eigenes Bild hochladen, Discord-Avatar übernehmen oder kein Bild (Platzhalter-Personen-Icon). |
+
+## Seitenaufbau
+
+1. Hero: Eyebrow, Titel, Text, Bild (`TeamPage`, DE/EN).
+2. Sektionen in der festgelegten Reihenfolge, z. B. Core Team, Comms,
+   Engineering, Contributors. Jede Sektion hat Titel, Intro und Layout.
+3. Innerhalb einer Sektion Gruppen je Rolle (z. B. Team Lead, Member), Leads
+   zuerst, darin die Karten: Bild/Icon, Name, Tags, Bio, Links.
+4. Darunter der CMS-Platzhalter `content` für freie Inhalte.
+
+Seitentitel und Meta-Description kommen aus `TeamPage`, wenn gesetzt, sonst
+aus der CMS-Seite.
+
+## Datenmodell (App `space_game.team`)
+
+| Model | Wichtige Felder |
+| --- | --- |
+| `TeamPage` | `hero_eyebrow_*`, `hero_title_*`, `hero_text_*`, `hero_image`, `hero_image_alt_*`, `seo_title_*`, `meta_description_*`, `empty_text_*`, `default_section`, `auto_approve` |
+| `Section` | `team_page`, `key` (Slug), `title_*`, `intro_*`, `order`, `layout` (`grid`/`featured`), `visible`, `discord_role_id` |
+| `SectionRole` | `section`, `key`, `label_*`, `order`, `discord_role_id` |
+| `Person` | `discord_id` (unique), `discord_name`, `display_name`, `slug`, `bio_*` (≤ 500 Zeichen, Klartext), `image`, `image_source` (`upload`/`discord`/`none`), `status` (`pending`/`active`/`hidden`/`rejected`), `tags`, `reviewed_by`, `reviewed_at` |
+| `PersonLink` | `person`, `platform`, `url`, `order`; eine Zeile pro Plattform |
+| `Membership` | `person`, `section`, `role`, `order`; eine Zeile pro Person und Sektion |
+| `TeamEvent` | fortlaufende `id`, `type`, `payload`, `created` (Outbox für Feed und Webhooks) |
+
+`*` steht für `_de` und `_en`. Fehlt ein Text in einer Sprache, wird die
+andere angezeigt.
+
+Regeln:
+
+- Neue Profile (Bot) landen mit Status `pending` in `default_section` mit
+  deren erster Rolle.
+- Freigabe setzt `active`. Eine aktive Person ohne Mitgliedschaft wird in der
+  Default-Sektion angezeigt.
+- Die Default-Sektion ist nicht löschbar. Beim Löschen einer anderen Sektion
+  wechseln ihre Mitglieder in die Default-Sektion.
+- Alle Änderungen landen im Audit-Log (Source `bot` mit Discord-Name und ID).
+
+## Links
+
+Der Bot schickt pro Link entweder `{"platform": "instagram", "value": "…"}`
+oder eine freie Zeile `{"text": "Instagram https://instagram.com/name"}`.
+`value` darf eine URL oder ein Handle sein (`@name`).
+
+| Plattform | Key | Erlaubte Hosts | Handle wird zu |
+| --- | --- | --- | --- |
+| Instagram | `instagram` | instagram.com | `https://www.instagram.com/<name>` |
+| GitHub | `github` | github.com | `https://github.com/<name>` |
+| X | `x` | x.com, twitter.com | `https://x.com/<name>` |
+| YouTube | `youtube` | youtube.com, youtu.be | `https://www.youtube.com/@<name>` |
+| Twitch | `twitch` | twitch.tv | `https://www.twitch.tv/<name>` |
+| LinkedIn | `linkedin` | linkedin.com | `https://www.linkedin.com/in/<name>` |
+| Bluesky | `bluesky` | bsky.app | `https://bsky.app/profile/<name>` |
+| ArtStation | `artstation` | artstation.com | `https://www.artstation.com/<name>` |
+| itch.io | `itch` | *.itch.io | `https://<name>.itch.io` |
+| TikTok | `tiktok` | tiktok.com | `https://www.tiktok.com/@<name>` |
+| Steam | `steam` | steamcommunity.com | (nur URL) |
+| Website | `website` | jede öffentliche Domain | (nur URL) |
+
+Prüfung: nur `https` (`http` wird hochgestuft), keine IP-Adressen, kein
+`localhost`, keine Zugangsdaten in der URL, Host passend zur Plattform, Profilpfad
+vorhanden, höchstens 200 Zeichen, höchstens 8 Links, jede Plattform einmal.
+Gespeichert wird die normalisierte URL. Eine Erreichbarkeitsprüfung läuft
+später optional als Celery-Task und setzt nur ein Hinweis-Flag.
+
+## Bilder
+
+- Upload als Multipart (`image`), höchstens 5 MB, PNG/JPEG/WebP.
+- Der Server prüft das Bild mit Pillow, entfernt Metadaten, schneidet es
+  quadratisch zu, speichert es als WebP mit 512 px im Filer-Ordner „Team“.
+- Der Server lädt keine Bilder von URLs (SSRF-Schutz). Für den Discord-Avatar
+  lädt der Bot die Bytes und schickt sie mit `source=discord`. Ändert jemand
+  den Avatar, aktualisiert der Bot das Bild, solange `image_source=discord`.
+- `source=none` entfernt das Bild; die Karte zeigt das Personen-Icon.
+
+## API (`/api/v1/team/…`)
+
+OpenAPI-Schema: `/api/schema/` (drf-spectacular).
+
+### Authentifizierung
+
+- `Authorization: Bearer sgk_…`: API-Key pro Client (`BotApiKey`, nur als Hash
+  gespeichert, mit `manage.py create_bot_key` erzeugt und rotiert).
+- Scopes: `team:self`, `team:admin`, `team:events`.
+- `X-Discord-User-Id` und `X-Discord-User-Name` bei jedem Request: wer im
+  Discord gehandelt hat. Self-Endpunkte wirken nur auf diese Discord-ID.
+- Welche Discord-User Admin sind, prüft der Bot (`TEAM_ADMIN_ROLE_IDS`). Der
+  Server prüft den Scope.
+- Rate-Limit pro Key und pro Discord-User.
+
+### Self-Service (`team:self`)
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| GET | `/me` | Eigenes Profil inkl. Status |
+| PUT | `/me` | Anlegen oder ändern: `display_name`, `bio_de`, `bio_en`, `links` |
+| DELETE | `/me` | Profil löschen |
+| PUT | `/me/image` | Multipart `image` + `source` (`upload`/`discord`) |
+| DELETE | `/me/image` | Kein Bild (Icon) |
+
+Ändert eine aktive Person ihr Profil, bleibt es sichtbar; ein Event
+`person.updated` informiert die Admins.
+
+### Admin (`team:admin`)
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| GET | `/people?status=&section=` | Liste |
+| GET/PATCH/DELETE | `/people/{discord_id}` | Profil lesen, ändern, löschen |
+| POST | `/people/{discord_id}/approve` | Freigeben (optional mit `memberships`) |
+| POST | `/people/{discord_id}/reject` | Ablehnen (optional `reason`) |
+| POST | `/people/{discord_id}/hide`, `/restore` | Ausblenden, wieder zeigen |
+| PUT | `/people/{discord_id}/memberships` | `[{"section": "engineering", "role": "lead"}]` |
+| PUT/DELETE | `/people/{discord_id}/image` | Bild für jemanden setzen |
+| GET/POST | `/sections` | Sektionen lesen, anlegen |
+| PATCH/DELETE | `/sections/{key}` | Ändern, löschen |
+| POST | `/sections/reorder` | `["core", "engineering", "contributors"]` |
+| GET/POST | `/sections/{key}/roles` | Rollen lesen, anlegen |
+| PATCH/DELETE | `/sections/{key}/roles/{role}` | Rolle ändern, löschen |
+| GET/PATCH | `/page` | Hero, SEO, Leertext, Default-Sektion, Auto-Freigabe |
+| PUT/DELETE | `/page/hero-image` | Hero-Bild |
+| GET | `/page/preview` | Gerenderte Zusammenfassung der Seite |
+
+### Meta und Events
+
+| Methode | Pfad | Zweck |
+| --- | --- | --- |
+| GET | `/platforms` | Link-Plattformen, Aliasse und Beispiele |
+| GET | `/limits` | Feldlängen, Linkanzahl, Bildformate |
+| GET | `/events?after=<id>&limit=100` | Neue Events seit `after` (`team:events`) |
+
+Event-Typen: `person.created`, `person.updated`, `person.approved`,
+`person.rejected`, `person.hidden`, `person.restored`, `person.deleted`,
+`membership.changed`, `section.created`, `section.updated`, `section.deleted`,
+`section.reordered`, `page.updated`. Jedes Event enthält `id`, `type`,
+`created`, `actor` und die betroffenen Objekte.
+
+### Fehler
+
+```json
+{"error": {"code": "invalid_link", "field": "links[1]",
+           "message_de": "…", "message_en": "…"}}
+```
+
+Der Bot zeigt `message_de` direkt an. `PUT` ist idempotent über `discord_id`;
+Admin-Änderungen können `If-Match` mit dem `ETag` senden.
+
+## Bot (space-game-bot)
+
+- `cms.py`: aiohttp-Client mit Key, Discord-Headern, Fehler-Mapping, Retry.
+- Env: `TEAM_ENABLED`, `CMS_API_URL`, `CMS_API_KEY`, `TEAM_ADMIN_ROLE_IDS`,
+  `TEAM_REVIEW_CHANNEL_ID`, `TEAM_REVIEW_DM` (Admins per DM statt Kanal),
+  `TEAM_POLL_SECONDS` (15).
+- Self-Service: `/profil anlegen` (Modal: Name, Bio DE, Bio EN, Links als
+  Zeilen „Plattform URL“), `/profil bild` (Attachment, Discord-Avatar oder kein
+  Bild), `/profil anzeigen`, `/profil bearbeiten`, `/profil löschen`.
+- Freigabe: Nach `PUT /me` postet der Bot ein Embed mit Vorschau und
+  **Ja/Nein**-Buttons in den Review-Kanal und pingt die Admin-Rolle (oder schickt
+  es per DM). Ja → `approve`, Nein → `reject` mit optionalem Grund; die Person
+  bekommt eine DM.
+- Admin: `/team zuweisen @user sektion rolle`, `/team entfernen`,
+  `/team sektion …`, `/team rolle …`, `/team seite titel|meta|hero|bild`,
+  `/team vorschau`; Autocomplete aus der API.
+- Events: Poller merkt sich die letzte Event-ID im SQLite-Store, setzt optional
+  Discord-Rollen (`discord_role_id`) und schreibt in den Bot-Log-Kanal.
+
+## Umsetzung
+
+| # | Repo | Inhalt |
+| --- | --- | --- |
+| 1 | CMS | App `team`: Models, Link-Prüfung, Admin, Apphook-Seite, Übernahme der bisherigen Karten (`install_team`), Tests |
+| 2 | CMS | `BotApiKey`, Scopes, Discord-Header, Audit-Source `bot`, Rate-Limit |
+| 3 | CMS | API-Endpunkte, Bildverarbeitung, Fehlerformat, OpenAPI, Tests |
+| 4 | CMS | Event-Outbox und Feed; Webhooks mit HMAC-Signatur (standardmäßig aus) |
+| 5 | Bot | Client und Self-Service-Befehle |
+| 6 | Bot | Freigabe-Flow, Admin-Befehle, Event-Poller, Rollen-Sync |

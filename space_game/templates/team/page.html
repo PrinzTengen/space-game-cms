@@ -1,0 +1,51 @@
+{% extends "cms/default.html" %}
+
+{% load static cms_tags %}
+
+{% block title %}
+  {% if seo_title %}
+    {{ seo_title }}
+  {% else %}
+    {% page_attribute "page_title" %} | Space Game
+  {% endif %}
+{% endblock title %}
+{% block meta %}
+  {% if meta_description %}
+    <meta name="description" content="{{ meta_description }}" />
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock meta %}
+{% block content_container_class %}container-fluid px-0{% endblock content_container_class %}
+{% block main_class %}landing-main{% endblock main_class %}
+{% block content %}
+  <section class="space-hero space-hero-compact sg-team-hero">
+    <img class="hero-image"
+         src="{% if team_page.hero_image %}{{ team_page.hero_image.url }}{% else %}{% static 'build/design-system/cta-station.png' %}{% endif %}"
+         alt="{{ hero_image_alt }}"
+         width="{% if team_page.hero_image %}{{ team_page.hero_image.width|floatformat:"0u" }}{% else %}3840{% endif %}"
+         height="{% if team_page.hero_image %}{{ team_page.hero_image.height|floatformat:"0u" }}{% else %}2160{% endif %}"
+         fetchpriority="high" />
+    <div class="container hero-content">
+      {% if hero_eyebrow %}<p class="eyebrow">{{ hero_eyebrow }}</p>{% endif %}
+      <h1>
+        {% if hero_title %}
+          {{ hero_title }}
+        {% else %}
+          {% page_attribute "page_title" %}
+        {% endif %}
+      </h1>
+      {% if hero_text %}<p class="hero-description">{{ hero_text }}</p>{% endif %}
+    </div>
+  </section>
+  {% for entry in team_sections %}
+    {% include "team/section.html" %}
+  {% empty %}
+    {% if empty_text %}
+      <section class="space-section container sg-contributors">
+        <p class="sg-contributors-empty">{{ empty_text }}</p>
+      </section>
+    {% endif %}
+  {% endfor %}
+  <div class="container">{% placeholder "content" %}</div>
+{% endblock content %}

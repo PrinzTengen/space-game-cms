@@ -1,0 +1,14 @@
+<section class="space-section container sg-contributors sg-team-section sg-team-{{ entry.layout }}"
+         id="team-{{ entry.key }}"
+         aria-labelledby="team-{{ entry.key }}-title">
+  <h2 class="section-heading" id="team-{{ entry.key }}-title">{{ entry.title }}</h2>
+  {% if entry.intro %}<p class="sg-team-intro">{{ entry.intro }}</p>{% endif %}
+  {% for group in entry.groups %}
+    {% if entry.show_role_headings and group.label %}<h3 class="sg-team-role-heading">{{ group.label }}</h3>{% endif %}
+    <ul class="sg-contributor-grid" role="list">
+      {% for card in group.cards %}
+        <li>{% include "team/card.html" %}</li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+</section>
