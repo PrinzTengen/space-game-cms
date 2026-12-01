@@ -5,6 +5,7 @@ from http import HTTPStatus
 import pytest
 from cms.models import PageContent
 from cms.toolbar.utils import get_object_edit_url
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -13,8 +14,11 @@ from django.utils.html import escape
 from djangocms_versioning.models import Version
 from filer.models import File
 
+from space_game.control import cms_services as cms
 from space_game.theme.cms_components import SpaceGameLauncherPlatform
+from space_game.theme.design import catalog
 from space_game.theme.downloads import DOWNLOAD_PLUGIN_TYPES
+from space_game.theme.downloads import LAUNCHER_PLATFORM_KEYS
 from space_game.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -41,10 +45,22 @@ def instances(content, slot):
     ]
 
 
-def windows(content):
+def platform_plugin(content, key):
     return next(
-        p for p in instances(content, "launcher") if p.config.get("platform") == "win"
+        p for p in instances(content, "launcher") if p.config.get("platform") == key
     )
+
+
+def windows(content):
+    return platform_plugin(content, "win")
+
+
+def platform_keys(content):
+    return [
+        p.config["platform"]
+        for p in instances(content, "launcher")
+        if p.plugin_type == "SpaceGameLauncherPlatformPlugin"
+    ]
 
 
 @pytest.fixture
@@ -76,7 +92,9 @@ def test_download_content_is_editable_plugins_in_both_languages(
         *DOWNLOAD_PLUGIN_TYPES,
         "TextLinkPlugin",
     }
-    assert len(plugins) == 13  # noqa: PLR2004
+    # Header, steps (3), launcher with 4 platforms and their buttons, 2 info
+    # boxes with their buttons.
+    assert len(plugins) == 18  # noqa: PLR2004
     client.post(reverse("set_language"), {"language": lang, "next": "/download/"})
     response = client.get("/download/")
     assert response.status_code == HTTPStatus.OK
@@ -130,6 +148,8 @@ def test_all_download_modules_have_native_edit_forms(download_site, client):
     assert b"data-launcher-edit-mode" in response.content
     assert b'data-launcher-platform="win"' in response.content
     assert b'data-launcher-platform="linux"' in response.content
+    assert b'data-launcher-platform="mac-arm"' in response.content
+    assert b'data-launcher-platform="mac-intel"' in response.content
 
 
 def test_public_download_uses_published_plugin_url_without_login(
@@ -344,8 +364,167 @@ def test_stock_login_copy_migration_keeps_custom_content(download_site):
     call_command("install_download_plugins", username=download_site.username)
     home = PageContent.objects.get(page__is_home=True, language="en")
     assert instances(home, "hero")[0].config["title"] == "A custom hero"
-    assert "No account required" in instances(home, "hero")[0].config["note"]
+    assert "Open Alpha" in instances(home, "hero")[0].config["note"]
     assert (
         instances(home, "community")[0].config["description"]
         == "Custom community invitation"
     )
+
+
+def test_settings_define_a_default_url_for_every_platform(settings):
+    assert set(settings.SG_LAUNCHER_URLS) == LAUNCHER_PLATFORM_KEYS
+    assert {p["key"] for p in catalog()["platforms"]} == LAUNCHER_PLATFORM_KEYS
+    for url in settings.SG_LAUNCHER_URLS.values():
+        assert url.startswith("https://spacegame.monkey.cab/download/launcher/")
+    for lang in ("de", "en"):
+        install = catalog()["strings"][lang]["dl"]["install"]
+        assert set(install) == LAUNCHER_PLATFORM_KEYS
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_mac_platforms_are_seeded_and_served_from_default_urls(
+    download_site,
+    client,
+    settings,
+    lang,
+):
+    content = download_page(lang)
+    assert platform_keys(content) == ["win", "linux", "mac-arm", "mac-intel"]
+    mac = platform_plugin(content, "mac-intel")
+    assert mac.config["download_url"] == ""
+    assert mac.config["filename"] == "SpaceGameLauncher-Mac-Intel.zip"
+    assert "Intel" in mac.config["description"]
+    assert mac.config["instructions"]
+    response = client.get(f"/launcher/mac-arm/?language={lang}")
+    assert response.status_code == HTTPStatus.FOUND
+    assert response.url == settings.SG_LAUNCHER_URLS["mac-arm"]
+    assert response.url.endswith("SpaceGameLauncher-Mac-AppleSilicon.zip")
+    assert client.get("/launcher/mac/").status_code == HTTPStatus.NOT_FOUND
+    client.post(reverse("set_language"), {"language": lang, "next": "/download/"})
+    page = client.get("/download/")
+    assert f"/launcher/mac-intel/?language={lang}".encode() in page.content
+    assert b"Open Alpha" in page.content
+    assert b"Pre-Alpha" not in page.content
+
+
+@pytest.mark.parametrize("key", ["mac-arm", "mac-intel"])
+def test_platform_form_accepts_mac_variants(key):
+    form = SpaceGameLauncherPlatform(
+        data={"platform": key, "title": "Mac", "download_url": ""},
+    )
+    assert form.is_valid(), form.errors
+    form = SpaceGameLauncherPlatform(data={"platform": "mac", "title": "Mac"})
+    assert not form.is_valid()
+    assert "platform" in form.errors
+
+
+def test_mcp_validates_and_lists_platform_choices(download_site):
+    schema = cms.plugins(
+        download_site,
+        "schema",
+        plugin_type="SpaceGameLauncherPlatformPlugin",
+    )
+    choices = [key for key, _ in schema["fields"]["platform"]["choices"]]
+    assert choices == ["win", "linux", "mac-arm", "mac-intel"]
+    draft = cms.versions(download_site, "draft", "page", download_page().pk)
+    content = PageContent.admin_manager.get(pk=draft["id"])
+    launcher = next(
+        p
+        for p in instances(content, "launcher")
+        if p.plugin_type == "SpaceGameLauncherPlugin"
+    )
+    created = cms.plugins(
+        download_site,
+        "add",
+        draft["id"],
+        "launcher",
+        plugin_type="SpaceGameLauncherPlatformPlugin",
+        parent_id=launcher.pk,
+        values={"platform": "mac-intel", "title": "Mac · Intel"},
+    )
+    assert created["values"]["platform"] == "mac-intel"
+    with pytest.raises(ValidationError):
+        cms.plugins(
+            download_site,
+            "add",
+            draft["id"],
+            "launcher",
+            plugin_type="SpaceGameLauncherPlatformPlugin",
+            parent_id=launcher.pk,
+            values={"platform": "mac", "title": "Mac"},
+        )
+
+
+def remove_mac_platforms(user):
+    """Turn the seeded page into one from before the Mac launchers existed."""
+    for lang in ("en", "de"):
+        draft = Version.objects.get_for_content(download_page(lang)).copy(user)
+        placeholder = draft.content.placeholders.get(slot="launcher")
+        for instance in instances(draft.content, "launcher"):
+            if instance.config.get("platform", "").startswith("mac-"):
+                placeholder.delete_plugin(instance)
+        draft.publish(user)
+
+
+def test_installer_adds_missing_platforms_only_when_asked(download_site, client):
+    remove_mac_platforms(download_site)
+    assert platform_keys(download_page()) == ["win", "linux"]
+    call_command("install_download_plugins", username=download_site.username)
+    assert platform_keys(download_page()) == ["win", "linux"]
+    call_command(
+        "install_download_plugins",
+        username=download_site.username,
+        add_missing_platforms=True,
+    )
+    for lang in ("en", "de"):
+        content = download_page(lang)
+        assert platform_keys(content) == ["win", "linux", "mac-arm", "mac-intel"]
+        title = platform_plugin(content, "mac-arm").config["title"]
+        assert title == "Mac · Apple Silicon"
+        assert Version.objects.get_for_content(content).state == "published"
+    assert b'data-launcher-platform="mac-intel"' in client.get("/download/").content
+    count = Version.objects.count()
+    call_command(
+        "install_download_plugins",
+        username=download_site.username,
+        add_missing_platforms=True,
+    )
+    assert Version.objects.count() == count
+
+
+def test_installer_keeps_edited_download_draft_when_adding_platforms(
+    download_site,
+):
+    remove_mac_platforms(download_site)
+    draft = Version.objects.get_for_content(download_page()).copy(download_site)
+    instance = windows(draft.content)
+    instance.config["version"] = "1.2.3"
+    instance.save()
+    call_command(
+        "install_download_plugins",
+        username=download_site.username,
+        add_missing_platforms=True,
+    )
+    assert Version.objects.get(pk=draft.pk).state == "draft"
+    assert platform_keys(draft.content) == ["win", "linux"]
+    assert platform_keys(download_page()) == ["win", "linux"]
+    assert platform_keys(download_page("de"))[-1] == "mac-intel"
+
+
+@pytest.mark.parametrize(
+    ("lang", "old_note"),
+    [
+        ("en", "Pre-Alpha for Windows & Linux · No account required"),
+        ("de", "Pre-Alpha für Windows & Linux · Kein Konto erforderlich"),
+    ],
+)
+def test_installer_replaces_former_pre_alpha_stock_note(download_site, lang, old_note):
+    home = PageContent.objects.get(page__is_home=True, language=lang)
+    hero = instances(home, "hero")[0]
+    hero.config["note"] = old_note
+    hero.save()
+    call_command("install_download_plugins", username=download_site.username)
+    home = PageContent.objects.get(page__is_home=True, language=lang)
+    note = instances(home, "hero")[0].config["note"]
+    assert note == catalog()["strings"][lang]["home"]["note"]
+    assert "Open Alpha" in note

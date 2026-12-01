@@ -2,6 +2,7 @@
 
 from cms.api import add_plugin
 from cms.models import Page
+from cms.models import PageUrl
 from cms.plugin_pool import plugin_pool
 from django.conf import settings
 from django.core.management.base import CommandError
@@ -17,7 +18,15 @@ from space_game.theme.design import catalog
 
 FOOTER_CODE = "footer"
 FOOTER_SLOTS = ("pages", "community", "legal")
-DISCORD_URL = "https://discord.gg/TeGQrqprRM"
+# Order of the footer page links, shared with the fallback footer (sg.nav).
+NAV_PAGES = (
+    ("home", "/", {"is_home": True}),
+    ("about", "/about/", {"reverse_id": "about"}),
+    ("blog", "/stories/", {"reverse_id": "stories"}),
+    ("download", "/download/", {"reverse_id": "download"}),
+    ("faq", "/faq/", {"reverse_id": "faq"}),
+    ("contributors", "/contributor/", {"reverse_id": "contributor"}),
+)
 
 
 def footer_alias():
@@ -36,23 +45,39 @@ def footer_alias():
     )
 
 
-def _page_links(strings):
+def _page(lookup, url):
     site_pages = Page.objects.filter(site_id=settings.SITE_ID)
-    for key, lookup in [
-        ("home", {"is_home": True}),
-        ("blog", {"reverse_id": "stories"}),
-        ("download", {"reverse_id": "download"}),
-        ("faq", {"reverse_id": "faq"}),
-    ]:
-        page = site_pages.filter(**lookup).first()
+    page = site_pages.filter(**lookup).first()
+    if page is None and url != "/":
+        # Pages created by hand may lack the reverse id; fall back to the slug.
+        page_ids = PageUrl.objects.filter(path=url.strip("/")).values("page_id")
+        page = site_pages.filter(pk__in=page_ids).first()
+    return page
+
+
+def _page_links(strings):
+    for key, url, lookup in NAV_PAGES:
+        page = _page(lookup, url)
         if page:
             yield strings["nav"][key], {"internal_link": f"cms.page:{page.pk}"}
 
 
-def _community_links():
-    yield "Discord", {"external_link": DISCORD_URL}
-    if settings.SG_TWITCH_URL:
-        yield "Twitch", {"external_link": settings.SG_TWITCH_URL}
+def external_links(strings):
+    """Community and legal links (label, URL) configured in the settings."""
+    foot = strings["foot"]
+    community = [
+        ("Discord", settings.SG_DISCORD_URL),
+        ("YouTube", settings.SG_YOUTUBE_URL),
+        ("Twitch", settings.SG_TWITCH_URL),
+    ]
+    legal = [
+        (foot["imprint"], settings.SG_IMPRINT_URL),
+        (foot["privacy"], settings.SG_PRIVACY_URL),
+    ]
+    return {
+        "community": [(label, url) for label, url in community if url],
+        "legal": [(label, url) for label, url in legal if url],
+    }
 
 
 def _add_link(placeholder, language, slot, label, link):
@@ -89,10 +114,13 @@ def add_default_footer(content, strings):
         show_cookie_settings=True,
     )
     footer = add_plugin(placeholder, "SpaceGameFooterPlugin", language, config=config)
+    external = external_links(strings)
     links = {
         "pages": list(_page_links(strings)),
-        "community": list(_community_links()),
-        "legal": [],
+        **{
+            slot: [(label, {"external_link": url}) for label, url in external[slot]]
+            for slot in ("community", "legal")
+        },
     }
     # The API bypasses the editor, which would otherwise create the slots.
     # Build depth-first: CMS positions must list every slot directly before its

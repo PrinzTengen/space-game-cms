@@ -194,7 +194,7 @@ def test_hero_is_editable_frontend_component(cms_site, rf, client):
     plugin_class = plugin_pool.get_plugin("SpaceGameHeroPlugin")
     plugin = plugin_class(plugin_class.model, admin.site)
     form = plugin.get_form(request, obj=instance, change=True)(instance=instance)
-    assert form.initial["title"] == "Chart the unknown."
+    assert form.initial["title"] == "The players call the shots."
     assert {"image", "image_alt"} <= set(form.fields)
     draft = Version.objects.get_for_content(content).copy(cms_site)
     draft_hero = (
@@ -234,7 +234,7 @@ def test_hero_copy_and_publish_custom_content(cms_site, client, settings, tmp_pa
         .get(parent__isnull=True)
         .get_plugin_instance()
     )
-    assert instance.config["title"] == "Chart the unknown."
+    assert instance.config["title"] == "The players call the shots."
     about = Page.objects.get(reverse_id="about")
     instance.config.update(
         title="Mission <One>",

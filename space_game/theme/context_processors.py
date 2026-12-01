@@ -4,6 +4,8 @@ from django.conf import settings
 
 from space_game.theme.design import catalog
 from space_game.theme.design import language
+from space_game.theme.footer import NAV_PAGES
+from space_game.theme.footer import external_links
 
 
 def design_system(request):
@@ -15,15 +17,7 @@ def design_system(request):
     lang = language()
     data = catalog()
     strings = data["strings"][lang]
-    nav = [
-        {"url": url, "label": strings["nav"][key]}
-        for key, url in [
-            ("home", "/"),
-            ("blog", "/stories/"),
-            ("download", "/download/"),
-            ("faq", "/faq/"),
-        ]
-    ]
+    nav = [{"url": url, "label": strings["nav"][key]} for key, url, _ in NAV_PAGES]
     for item in nav:
         item["active"] = (
             request.path == item["url"]
@@ -35,5 +29,7 @@ def design_system(request):
             "t": strings,
             "lang": lang,
             "nav": nav,
+            # Links of the fallback footer (theme/footer.html).
+            "links": external_links(strings),
         },
     }

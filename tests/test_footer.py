@@ -10,10 +10,13 @@ from cms.toolbar.utils import get_object_edit_url
 from cms.utils.placeholder import get_placeholder_conf
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import translation
 from djangocms_alias.models import AliasContent
 from djangocms_versioning.models import Version
 
+from space_game.theme.context_processors import design_system
 from space_game.theme.design import catalog
 from space_game.theme.footer import add_default_footer
 from space_game.theme.footer import footer_alias
@@ -55,12 +58,22 @@ def test_install_publishes_footer_with_links_in_their_slots(site_user, client):
     pages = html[html.index("sg-footer-pages") : html.index("sg-footer-community")]
     assert re.search(r'<li> ?<a href="/"[^>]*> ?<span>Home</span>', pages)
     assert 'href="/stories/"' in pages
+    assert "<span>About</span>" in pages
     community = html[html.index("sg-footer-community") : html.index("sg-footer-bottom")]
-    assert 'href="https://discord.gg/TeGQrqprRM"' in community
-    assert "YouTube" not in html
-    assert "Twitch" not in html  # No URL configured.
+    # Discord, YouTube and Twitch in this order, from the settings defaults.
+    links = re.findall(r'href="(https://[^"]+)"', community)
+    assert links == [
+        "https://discord.gg/TeGQrqprRM",
+        "https://www.youtube.com/@monkeycabstudio",
+        "https://www.twitch.tv/monkeycab",
+    ]
     bottom = html[html.index("sg-footer-bottom") :]
-    assert "© 2026 Space Game · Pre-Alpha" in bottom
+    assert "© 2026 Monkey Cab Studio · Open Alpha" in bottom
+    assert "Pre-Alpha" not in html
+    assert 'href="https://monkey.cab/impressum.html"' in bottom
+    assert "<span>Legal notice</span>" in bottom
+    assert 'href="https://monkey.cab/datenschutz.html"' in bottom
+    assert "<span>Privacy</span>" in bottom
     assert "CookieLove.openSettings()" in bottom
     assert 'aria-label="Legal"' in bottom
 
@@ -72,6 +85,10 @@ def test_footer_is_translated_per_language(site_user, client):
     assert strings["foot"]["line"] in html
     assert f'aria-label="{strings["foot"]["legal"]}"' in html
     assert f"<span>{strings['nav']['blog']}</span>" in html
+    assert "<span>Über uns</span>" in html
+    assert "<span>Impressum</span>" in html
+    assert "<span>Datenschutz</span>" in html
+    assert "Gemeinnützigkeit angestrebt, noch nicht anerkannt" in html
 
 
 def test_twitch_link_is_seeded_from_settings(site_user, client, settings):
@@ -80,6 +97,24 @@ def test_twitch_link_is_seeded_from_settings(site_user, client, settings):
     html = footer_html(client)
     community = html[html.index("sg-footer-community") : html.index("sg-footer-bottom")]
     assert 'href="https://www.twitch.tv/example"' in community
+
+
+def test_empty_link_settings_leave_links_out(site_user, client, settings):
+    settings.SG_YOUTUBE_URL = ""
+    settings.SG_TWITCH_URL = ""
+    call_command("install_footer", username=site_user.username)
+    html = footer_html(client)
+    assert "YouTube" not in html
+    assert "Twitch" not in html
+    assert 'href="https://discord.gg/TeGQrqprRM"' in html
+
+
+def test_footer_links_contributor_page_by_slug(site_user, client):
+    call_command("install_contributors", username=site_user.username)
+    call_command("install_footer", username=site_user.username)
+    assert "<span>Contributors</span>" in footer_html(client)
+    client.cookies.clear()  # The language cookie of the first request wins.
+    assert "<span>Mitwirkende</span>" in footer_html(client, "de")
 
 
 def test_install_is_idempotent(site_user):
@@ -114,7 +149,24 @@ def test_empty_published_footer_shows_template_fallback(site_user, client):
 def test_fallback_is_shown_until_the_footer_is_published(site_user, client):
     html = footer_html(client)
     assert 'href="/download/"' in html
+    assert 'href="/about/"' in html
+    assert 'href="/contributor/"' in html
     assert "CookieLove.openSettings()" in html
+    # Legal links are mandatory on every page, the fallback included.
+    assert 'href="https://monkey.cab/impressum.html" rel="noopener"' in html
+    assert 'href="https://monkey.cab/datenschutz.html" rel="noopener"' in html
+    assert 'href="https://www.twitch.tv/monkeycab" rel="noopener"' in html
+    assert "© 2026 Monkey Cab Studio · Open Alpha" in html
+
+
+def test_fallback_is_translated(site_user, rf):
+    request = rf.get("/")
+    with translation.override("de"):
+        html = render_to_string("theme/footer.html", design_system(request))
+    assert ">Impressum</a>" in html
+    assert ">Datenschutz</a>" in html
+    assert ">Mitwirkende</a>" in html
+    assert ">Über uns</a>" in html
 
 
 def test_install_keeps_unpublished_editorial_draft(site_user):

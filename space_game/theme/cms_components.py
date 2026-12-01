@@ -15,6 +15,7 @@ from filer.fields.file import FilerFileField
 from filer.models import File
 
 from space_game.theme.design import language
+from space_game.theme.downloads import LAUNCHER_PLATFORMS
 from space_game.theme.downloads import launcher_file
 from space_game.theme.downloads import launcher_url
 from space_game.theme.seo import faq_schema_entry
@@ -247,7 +248,7 @@ class SpaceGameLauncherPlatform(CMSFrontendComponent):
 
     platform = forms.ChoiceField(
         label=_("Platform"),
-        choices=[("win", "Windows"), ("linux", "Linux")],
+        choices=LAUNCHER_PLATFORMS,
     )
     title = forms.CharField(label=_("Platform name"), max_length=100)
     description = forms.CharField(
@@ -366,14 +367,17 @@ class SpaceGameHero(CMSFrontendComponent):
         allow_children = True
         child_classes = ["TextLinkPlugin"]
         default_config = {
-            "eyebrow": "Exploration · Trade · Mining",
-            "title": "Chart the unknown.",
+            "eyebrow": "Space MMO · Free to play · Open Alpha",
+            "title": "The players call the shots.",
             "description": (
-                "A calm, technical space game. Fly into uncharted systems, mine "
-                "resources and trade them between stations – at your own pace."  # noqa: RUF001
+                "A free-to-play space MMO for Windows, Linux and Mac. It's built "
+                "as a community project, and anyone who wants to can help build it."
             ),
-            "image_alt": "A space station against a glowing nebula",
-            "note": "Pre-Alpha for Windows & Linux · No account required",
+            "image_alt": (
+                "The ring station Scirocco, tiny in front of a vast red and gold "
+                "nebula with a bright star at its heart."
+            ),
+            "note": "Open Alpha since 12 November 2026 · Discord is optional",
         }
 
     eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=200)
@@ -396,7 +400,10 @@ class SpaceGameHero(CMSFrontendComponent):
     image = ImageFormField(
         label=_("Background image"),
         required=False,
-        help_text=_("Uses the F2 Orbit key art if no image is selected."),
+        help_text=_(
+            "Uses the Scirocco screenshot (full height) or the station art "
+            "(compact) if no image is selected.",
+        ),
     )
     image_alt = forms.CharField(
         label=_("Image description"),
@@ -677,9 +684,10 @@ class SpaceGameCTA(CMSFrontendComponent):
         child_classes = ["TextLinkPlugin"]
         default_config = {
             "eyebrow": "",
-            "title": "Ready for your first launch?",
+            "title": "Ready for lift-off?",
             "description": (
-                "Download the launcher for Windows or Linux. No account required."
+                "Get the launcher, create an account, take off. The launcher "
+                "installs the game for you and keeps it up to date."
             ),
         }
 
@@ -767,11 +775,15 @@ class SpaceGameFooter(CMSFrontendComponent):
             Slot("legal", _("Legal"), child_classes=["TextLinkPlugin"]),
         )
         default_config = {
-            "tagline": "A space game about exploration, trade and mining.",
+            "tagline": (
+                "A free-to-play space MMO made by its community. A project by "
+                "Monkey Cab Studio; public-benefit status is our aim and has not "
+                "been granted yet."
+            ),
             "pages_label": "Pages",
             "community_label": "Community",
             "legal_label": "Legal",
-            "rights": "© 2026 Space Game · Pre-Alpha",
+            "rights": "© 2026 Monkey Cab Studio · Open Alpha",
             "show_cookie_settings": True,
         }
 

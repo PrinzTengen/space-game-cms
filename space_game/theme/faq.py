@@ -26,7 +26,11 @@ def add_default_faq_plugins(content):
         placeholders["support_header"],
         "SpaceGameSupportHeaderPlugin",
         lang,
-        config={"eyebrow": strings["label"], "title": strings["title"], "subtitle": ""},
+        config={
+            "eyebrow": strings["label"],
+            "title": strings["title"],
+            "subtitle": strings["lead"],
+        },
     )
     requirements = add_plugin(
         placeholders["system_requirements"],

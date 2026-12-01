@@ -11,30 +11,58 @@ from djangocms_versioning.models import Version
 from space_game.theme.design import catalog
 from space_game.theme.downloads import DOWNLOAD_PLUGIN_TYPES
 from space_game.theme.downloads import add_default_download_plugins
+from space_game.theme.downloads import add_missing_launcher_platforms
+from space_game.theme.downloads import missing_launcher_platforms
 from space_game.theme.install import unchanged_frontend_draft
 
+# Former stock copy of the homepage hero note and CTA text. Exact matches are
+# replaced with the current catalog copy; edited texts are never touched.
 LEGACY_COPY = {
     "en": {
-        "note": "Pre-Alpha for Windows & Linux · Sign in with Discord",
+        "note": (
+            "Pre-Alpha for Windows & Linux · Sign in with Discord",
+            "Pre-Alpha for Windows & Linux · No account required",
+        ),
         "description": (
-            "Sign in with Discord and download the launcher for Windows or Linux."
+            "Sign in with Discord and download the launcher for Windows or Linux.",
+            "Download the launcher for Windows or Linux. No account required.",
         ),
     },
     "de": {
-        "note": "Pre-Alpha für Windows & Linux · Anmeldung über Discord",
+        "note": (
+            "Pre-Alpha für Windows & Linux · Anmeldung über Discord",
+            "Pre-Alpha für Windows & Linux · Kein Konto erforderlich",
+        ),
         "description": (
-            "Melde dich mit Discord an und lade den Launcher "
-            "für Windows oder Linux herunter."
+            (
+                "Melde dich mit Discord an und lade den Launcher "
+                "für Windows oder Linux herunter."
+            ),
+            (
+                "Lade den Launcher für Windows oder Linux herunter. "
+                "Kein Konto erforderlich."
+            ),
         ),
     },
 }
 
 
 class Command(BaseCommand):
-    help = "Install download plugins and remove stock copy requiring Discord sign-in."
+    help = (
+        "Install download plugins, optionally add missing launcher platforms and "
+        "replace outdated stock homepage copy."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--username", required=True)
+        parser.add_argument(
+            "--add-missing-platforms",
+            action="store_true",
+            help=(
+                "Add launcher platforms (e.g. both Mac variants) that existing "
+                "download pages lack, as a new published version per language."
+            ),
+        )
 
     @staticmethod
     def draft_for(content):
@@ -83,12 +111,35 @@ class Command(BaseCommand):
             add_default_download_plugins(version.content)
             version.publish(user)
             changed += 1
+        if options["add_missing_platforms"]:
+            self.add_platforms(user)
         self.update_home_copy(user)
         self.stdout.write(
             self.style.SUCCESS(
                 f"Installed public download plugins on {changed} page(s).",
             ),
         )
+
+    def add_platforms(self, user):
+        for content in PageContent.objects.filter(
+            page__reverse_id="download",
+            page__site_id=settings.SITE_ID,
+        ):
+            if not any(missing_launcher_platforms(content)):
+                continue
+            draft = self.draft_for(content)
+            if draft and not unchanged_frontend_draft(content, draft):
+                self.stderr.write(
+                    f"Preserved edited download draft ({content.language}); "
+                    "add the missing launcher platforms manually.",
+                )
+                continue
+            version = self.editable_version(content, draft, user)
+            added = add_missing_launcher_platforms(version.content)
+            version.publish(user)
+            self.stdout.write(
+                f"Added launcher platforms {', '.join(added)} ({content.language}).",
+            )
 
     def update_home_copy(self, user):
         for content in PageContent.objects.filter(
@@ -101,7 +152,7 @@ class Command(BaseCommand):
             if draft and not unchanged_frontend_draft(content, draft):
                 self.stderr.write(
                     f"Preserved edited homepage draft ({content.language}); "
-                    "update sign-in copy manually.",
+                    "update the outdated stock copy manually.",
                 )
                 continue
             version = self.editable_version(content, draft, user)
@@ -127,7 +178,7 @@ class Command(BaseCommand):
                     if plugin.plugin_type == "SpaceGameHeroPlugin"
                     else "description"
                 )
-                if instance.config.get(field) == legacy.get(field):
+                if instance.config.get(field) in legacy.get(field, ()):
                     changes.append(
                         (
                             instance,

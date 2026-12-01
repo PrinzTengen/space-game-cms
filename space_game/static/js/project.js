@@ -222,6 +222,18 @@
 (() => {
   const launchers = new Map();
 
+  // Preselect the visitor's system when no ?platform= is given. Browsers do not
+  // reliably reveal Apple Silicon vs Intel, so macOS starts on Apple Silicon and
+  // Intel stays one click away.
+  function detectPlatform() {
+    const hint = `${navigator.userAgentData?.platform || ""} ${navigator.userAgent || ""}`.toLowerCase();
+    if (/android|iphone|ipad|ipod|cros/.test(hint)) return "";
+    if (/\bwin/.test(hint)) return "win";
+    if (/\bmac/.test(hint)) return "mac-arm";
+    if (/linux|x11/.test(hint)) return "linux";
+    return "";
+  }
+
   function enhance(module, panels, controls) {
     const events = new AbortController();
     const options = {signal: events.signal};
@@ -260,8 +272,10 @@
       }
     }
     function readURL() {
-      const selected = new URL(location.href).searchParams.get("platform");
-      const index = panels.findIndex(panel => panel.dataset.launcherPlatform === selected);
+      const requested = new URL(location.href).searchParams.get("platform");
+      const find = key => panels.findIndex(panel => panel.dataset.launcherPlatform === key);
+      let index = requested ? find(requested) : -1;
+      if (index < 0) index = find(detectPlatform());
       select(index < 0 ? 0 : index);
     }
     buttons.forEach((button, index) => button.addEventListener("click", () => select(index, true), options));

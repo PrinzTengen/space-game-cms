@@ -81,7 +81,7 @@
         ["p", "Ein Asteroid kann mehrere Rohstoffe enthalten. Der Scanner macht seine Zusammensetzung vor dem Bohren sichtbar. Dadurch beginnt Abbau mit einer Auswahl: Du prüfst einen Fund und entscheidest, ob er zu deinem Vorhaben passt. Die einzelnen Brocken brauchen deshalb mehr als unterschiedliche Formen. Ihre Inhalte müssen sinnvolle Vergleiche ermöglichen und unterschiedliche Gründe zum Weiterfliegen oder Verweilen liefern."],
         ["h", "Ein Feld ist kein einzelnes Standbild"],
         ["p", "Wir betrachten die Verteilung aus unterschiedlichen Entfernungen und Richtungen. Kleine Abstände können aus der Ferne unauffällig wirken und beim Anflug zu engen Situationen werden. Umgekehrt kann ein großzügiger Korridor ein Feld optisch auseinanderreißen. Entscheidend ist der Übergang zwischen Fernwirkung, Orientierung und dem konkreten Arbeitsplatz an einem einzelnen Asteroiden, nicht nur die Wirkung eines ausgewählten Screenshots."],
-        ["h", "Worauf wir in der Pre-Alpha achten"],
+        ["h", "Worauf wir in der Alpha achten"],
         ["p", "Melde uns Stellen, an denen ein Feld schwer lesbar wird oder eine interessante Zusammensetzung keinen sinnvollen nächsten Schritt ergibt. Beschreibe möglichst, ob du gerade erkundet, gescannt oder abgebaut hast. Ein Überblicksbild und eine zweite Aufnahme aus der Nähe helfen, die Situation nachzuvollziehen. So lässt sich unterscheiden, ob Verteilung, Darstellung oder die Informationen zum Fund verbessert werden müssen."]
       ]
     },
@@ -96,7 +96,7 @@
         ["p", "An asteroid can contain several resources. The scanner reveals its composition before drilling begins. Mining therefore starts with a choice: examine a find and decide whether it suits your objective. Rocks need more than varied shapes to make that worthwhile. Their contents must support meaningful comparisons and provide different reasons either to move on or to stay and work."],
         ["h", "A field is not a still image"],
         ["p", "We examine the distribution from several directions and distances. Small gaps can appear harmless from far away yet become cramped on approach. Conversely, an overly generous corridor can visually split a field apart. What matters is the transition between the distant view, local orientation and the working space around one asteroid, rather than the appearance of a single selected screenshot."],
-        ["h", "What we look for in Pre-Alpha"],
+        ["h", "What we look for in Alpha"],
         ["p", "Tell us where a field becomes difficult to read or where an interesting composition fails to suggest a useful next step. Explain whether you were exploring, scanning or mining at the time. An overview and a closer screenshot help us understand the situation. That distinction lets us investigate distribution, presentation or information about the find instead of treating every report as the same problem."]
       ]
     }
@@ -106,7 +106,7 @@
     "cover": "fotoshooting/04_linse_levante_goldnebel.png", "alt": "A station and observation structure against a golden nebula",
     "de": {
       "title": "Wie Preise zwischen Stationen entstehen",
-      "excerpt": "Angebot, Nachfrage und Entfernung: ein Blick auf die Entscheidungen hinter Handelsrouten und die Balance in der Pre-Alpha.",
+      "excerpt": "Angebot, Nachfrage und Entfernung: ein Blick auf die Entscheidungen hinter Handelsrouten und die Balance in der Alpha.",
       "body": [
         ["p", "Handel soll sich lohnen, ohne jede Reise auf dieselbe optimale Strecke zu reduzieren. Dafür brauchen Stationen unterschiedliche Bedürfnisse und eine nachvollziehbare Beziehung zu ihren Beständen. In diesem Devlog beschreiben wir die drei Überlegungen hinter dem Handelsmodell: Was ist vorhanden, was wird gebraucht und wie aufwendig ist der Weg zwischen zwei Orten?"],
         ["h", "Bestand und Bedarf"],
@@ -114,14 +114,14 @@
         ["h", "Entfernung gehört zur Rechnung"],
         ["p", "Ein hoher Preis am Ziel ist nur ein Teil einer Handelsentscheidung. Eine längere Strecke beansprucht mehr Zeit und verändert den Ablauf deiner Reise. Ein nahe gelegenes Angebot kann darum ebenso sinnvoll sein wie eine weitere Fahrt mit besserem Erlös. Das Modell soll verschiedene Routen interessant machen, ohne jede zusätzliche Entfernung automatisch zur besten Wahl zu erklären."],
         ["h", "Balance braucht konkrete Situationen"],
-        ["p", "In der Pre-Alpha sind die Werte bewusst noch Gegenstand von Tests. Ein einzelner guter Verkauf sagt wenig darüber aus, ob das Gesamtsystem ausgewogen ist. Wir betrachten wiederholte Fahrten, die Verständlichkeit der Angebote und die Frage, ob sich mehrere Handlungsoptionen ergeben. Besonders wichtig sind Situationen, in denen ein scheinbar sinnvoller Plan an einer unerwarteten Preisreaktion scheitert."],
+        ["p", "In der Alpha sind die Werte bewusst noch Gegenstand von Tests. Ein einzelner guter Verkauf sagt wenig darüber aus, ob das Gesamtsystem ausgewogen ist. Wir betrachten wiederholte Fahrten, die Verständlichkeit der Angebote und die Frage, ob sich mehrere Handlungsoptionen ergeben. Besonders wichtig sind Situationen, in denen ein scheinbar sinnvoller Plan an einer unerwarteten Preisreaktion scheitert."],
         ["h", "So hilft dein Feedback"],
         ["p", "Notiere bei einem auffälligen Handel den Rohstoff, die beteiligten Stationen und die sichtbaren Angebote. Beschreibe außerdem, welche Entscheidung du auf dieser Grundlage getroffen hast. So können wir Preiswirkung und tatsächlichen Reiseaufwand zusammen betrachten. Allgemeine Eindrücke sind willkommen; konkrete Beispiele helfen uns jedoch besonders dabei, verständliche Unterschiede von schwer nachvollziehbaren Ergebnissen zu trennen."]
       ]
     },
     "en": {
       "title": "How prices form between stations",
-      "excerpt": "Supply, demand and distance: a look at the decisions behind trading routes and how we approach balance during Pre-Alpha.",
+      "excerpt": "Supply, demand and distance: a look at the decisions behind trading routes and how we approach balance during the alpha.",
       "body": [
         ["p", "Trading should be worthwhile without reducing every journey to one optimal route. Stations therefore need different requirements and an understandable relationship with their stocks. This devlog describes the three questions behind the trading model: what is available, what is needed and how much effort does it take to travel between two places?"],
         ["h", "Stock and demand"],
@@ -129,7 +129,7 @@
         ["h", "Distance is part of the calculation"],
         ["p", "A high price at the destination is only one part of a trading decision. A longer route takes more time and changes the shape of your journey. A nearby offer can therefore make as much sense as a longer trip with a better return. The model should keep several routes interesting without automatically making every additional kilometre the best possible choice."],
         ["h", "Balancing needs specific situations"],
-        ["p", "During Pre-Alpha, these values are deliberately still subject to testing. One profitable sale tells us little about the balance of the whole system. We consider repeated journeys, how understandable the offers are and whether they create several viable options. Situations where a seemingly sensible plan runs into an unexpected price response are particularly useful to investigate."],
+        ["p", "During the alpha, these values are deliberately still subject to testing. One profitable sale tells us little about the balance of the whole system. We consider repeated journeys, how understandable the offers are and whether they create several viable options. Situations where a seemingly sensible plan runs into an unexpected price response are particularly useful to investigate."],
         ["h", "How your feedback helps"],
         ["p", "For an unusual trade, note the resource, the stations involved and the offers you could see. Explain which decision you made using that information. This lets us compare the apparent price advantage with the actual travel involved. General impressions are welcome too, but concrete examples are especially helpful for separating meaningful differences from results that are difficult to understand."]
       ]
@@ -174,11 +174,11 @@
     "cover": "fotoshooting/09_maerzbach_vor_nebel_sonne.png", "alt": "The Märzbach spacecraft in front of a sunlit nebula",
     "de": {
       "title": "Orientierung für deinen ersten Flug",
-      "excerpt": "Ein überschaubares Ziel, ein genauer Blick auf die Instrumente und Zeit für einen Scan: So kannst du die Pre-Alpha Schritt für Schritt kennenlernen.",
+      "excerpt": "Ein überschaubares Ziel, ein genauer Blick auf die Instrumente und Zeit für einen Scan: So kannst du die Open Alpha Schritt für Schritt kennenlernen.",
       "body": [
         ["p", "Space Game verbindet Erkundung, Ressourcenabbau und Handel. Für den Einstieg musst du diese Bereiche nicht sofort gleichzeitig meistern. Ein kleiner, nachvollziehbarer Plan ist hilfreicher als eine lange Aufgabenliste. Diese Orientierung richtet sich an neue Tester und beschreibt, wie du deine ersten Eindrücke sammeln kannst, ohne aus dem ersten Flug gleich eine möglichst effiziente Handelsroute machen zu müssen."],
         ["h", "Nimm dir ein überschaubares Ziel vor"],
-        ["p", "Wähle für den Anfang eine Aufgabe, deren Ergebnis du gut beobachten kannst. Das kann die Orientierung an einer Station oder die Untersuchung eines einzelnen Fundes sein. Achte dabei darauf, welche Informationen du tatsächlich benutzt. Wenn ein Schritt unklar bleibt, ist das bereits eine wertvolle Beobachtung für die Pre-Alpha und kein Grund, möglichst schnell zum nächsten Bereich zu wechseln."],
+        ["p", "Wähle für den Anfang eine Aufgabe, deren Ergebnis du gut beobachten kannst. Das kann die Orientierung an einer Station oder die Untersuchung eines einzelnen Fundes sein. Achte dabei darauf, welche Informationen du tatsächlich benutzt. Wenn ein Schritt unklar bleibt, ist das bereits eine wertvolle Beobachtung für die Open Alpha und kein Grund, möglichst schnell zum nächsten Bereich zu wechseln."],
         ["h", "Lerne Welt und Instrumente gemeinsam kennen"],
         ["p", "Beobachte, wie sich deine Ansicht beim Anflug verändert und welche Anzeigen dir dabei helfen. Eine Station sieht aus der Nähe anders aus als aus großer Entfernung. Lass dir Zeit, Orientierungspunkte wiederzuerkennen. Ein kurzer Blick auf die Instrumente soll eine konkrete Frage beantworten, etwa ob du deine Situation richtig einschätzt, statt nur zusätzliche Informationen neben der Spielwelt zu liefern."],
         ["h", "Vom Fund zur nächsten Entscheidung"],
@@ -189,11 +189,11 @@
     },
     "en": {
       "title": "Finding your bearings on a first flight",
-      "excerpt": "A manageable objective, a careful look at the instruments and time for a scan: a step-by-step introduction to exploring the Pre-Alpha.",
+      "excerpt": "A manageable objective, a careful look at the instruments and time for a scan: a step-by-step introduction to exploring the Open Alpha.",
       "body": [
         ["p", "Space Game brings together exploration, mining and trading. You do not need to master all three at once when you start. A small, understandable plan is more useful than a long checklist. This introduction helps new testers collect their first impressions without turning the first flight into an attempt to find the most efficient possible trading route."],
         ["h", "Choose a manageable objective"],
-        ["p", "Start with a task whose outcome you can observe clearly, such as finding your bearings around a station or examining one discovery. Notice which information you actually use along the way. If a step remains unclear, that is already useful Pre-Alpha feedback. There is no need to rush into the next activity before you have had time to understand the current one."],
+        ["p", "Start with a task whose outcome you can observe clearly, such as finding your bearings around a station or examining one discovery. Notice which information you actually use along the way. If a step remains unclear, that is already useful Open Alpha feedback. There is no need to rush into the next activity before you have had time to understand the current one."],
         ["h", "Learn the world and instruments together"],
         ["p", "Watch how your view changes on approach and which displays help you interpret it. A station looks different nearby than it does from a distance. Take time to recognise landmarks again. A glance at the instruments should answer a particular question about your situation rather than simply add another stream of information beside the game world."],
         ["h", "From a find to a decision"],
@@ -208,9 +208,9 @@
     "cover": "fotoshooting/05_linse_nebel_oben.png", "alt": "An observation structure viewed against a broad field of stars and nebulae",
     "de": {
       "title": "So wird aus einem Fehler ein hilfreicher Bericht",
-      "excerpt": "Build, Betriebssystem, Wiederholungsschritte und die passende Logdatei: Welche Informationen uns beim Eingrenzen von Pre-Alpha-Problemen helfen.",
+      "excerpt": "Build, Betriebssystem, Wiederholungsschritte und die passende Logdatei: Welche Informationen uns beim Eingrenzen von Alpha-Problemen helfen.",
       "body": [
-        ["p", "In einer Pre-Alpha gehören Fehler und unklare Abläufe zum Testen dazu. Damit wir einen Bericht bearbeiten können, brauchen wir jedoch mehr als die Information, dass etwas nicht funktioniert hat. Diese kurze Anleitung erklärt, welche Angaben besonders hilfreich sind und wie du technische Fehler von allgemeinen Eindrücken zu Darstellung, Verständlichkeit oder Spielablauf unterscheiden kannst."],
+        ["p", "In einer Alpha gehören Fehler und unklare Abläufe zum Testen dazu. Damit wir einen Bericht bearbeiten können, brauchen wir jedoch mehr als die Information, dass etwas nicht funktioniert hat. Diese kurze Anleitung erklärt, welche Angaben besonders hilfreich sind und wie du technische Fehler von allgemeinen Eindrücken zu Darstellung, Verständlichkeit oder Spielablauf unterscheiden kannst."],
         ["h", "Die Ausgangslage festhalten"],
         ["p", "Nenne zunächst deinen Build und dein Betriebssystem. Beschreibe anschließend, in welcher Situation der Fehler auftrat: beim Start des Launchers, während einer Reise oder nach einer bestimmten Aktion. Du musst dafür keine Vermutung über die Ursache aufstellen. Eine genaue Beschreibung dessen, was du gesehen hast, ist hilfreicher als eine technische Erklärung, die sich später möglicherweise als falsch herausstellt."],
         ["h", "Erwartung und Ergebnis trennen"],
@@ -223,9 +223,9 @@
     },
     "en": {
       "title": "Turning a bug into a useful report",
-      "excerpt": "Build, operating system, reproduction steps and the right log file: the information that helps us investigate Pre-Alpha problems.",
+      "excerpt": "Build, operating system, reproduction steps and the right log file: the information that helps us investigate Alpha problems.",
       "body": [
-        ["p", "Bugs and unclear interactions are part of testing a Pre-Alpha. To investigate them, however, we need more than a statement that something failed. This short guide explains which details help most and how to distinguish a technical fault from general feedback about presentation, clarity or the flow of an activity inside the game."],
+        ["p", "Bugs and unclear interactions are part of testing an alpha. To investigate them, however, we need more than a statement that something failed. This short guide explains which details help most and how to distinguish a technical fault from general feedback about presentation, clarity or the flow of an activity inside the game."],
         ["h", "Record the starting point"],
         ["p", "Begin with the build and operating system you were using. Then describe the situation: launching the game, travelling or performing a particular action. You do not need to guess the underlying cause. An accurate account of what you observed is more useful than a technical explanation that might later turn out to be incorrect."],
         ["h", "Separate expectations from results"],
@@ -242,30 +242,30 @@
     "cover": "fotoshooting/02_meridian_ueber_planet.png", "alt": "Meridian station above a planet's illuminated horizon",
     "de": {
       "title": "Der Launcher auf Windows und Linux",
-      "excerpt": "Von der Plattformwahl bis zum ersten Start: Hinweise zur Installation, zu Updates und zu den Grenzen des Pre-Alpha-Zugangs.",
+      "excerpt": "Von der Plattformwahl bis zum ersten Start: Hinweise zur Installation, zu Updates und zu den Grenzen des Alpha-Zugangs.",
       "body": [
-        ["p", "Der Launcher ist der Einstieg in die Pre-Alpha von Space Game. Er installiert das Spiel und hält die bereitgestellte Version aktuell. Unterstützt werden Windows und Linux. Auf der Download-Seite findest du die Plattformwahl und die Angaben zur jeweiligen Datei. Dieser Beitrag erklärt den Ablauf und die Informationen, auf die du vor dem ersten Start achten solltest."],
+        ["p", "Der Launcher ist der Einstieg in die Alpha von Space Game. Er installiert das Spiel und hält die bereitgestellte Version aktuell. Unterstützt werden Windows und Linux. Auf der Download-Seite findest du die Plattformwahl und die Angaben zur jeweiligen Datei. Dieser Beitrag erklärt den Ablauf und die Informationen, auf die du vor dem ersten Start achten solltest."],
         ["h", "Die richtige Plattform auswählen"],
         ["p", "Verwende die Datei, die zu deinem Betriebssystem passt. Die Windows-Variante ist eine Setup-Datei, die Linux-Variante ein AppImage für x86_64. Bevor du eine Datei ausführst, vergleiche ihren Namen und die ausgewiesene Version mit den Angaben der Download-Seite. Lade den Launcher nur über den dafür vorgesehenen Zugang und nicht aus unbekannten Weiterleitungen oder privaten Nachrichten herunter."],
         ["h", "Installation unter Windows und Linux"],
         ["p", "Unter Windows startest du die Setup-Datei und folgst den angezeigten Schritten. Unter Linux machst du das heruntergeladene AppImage ausführbar, beispielsweise mit chmod +x, und startest anschließend diese Datei. Der konkrete Dateiname gehört dabei in den Befehl. Allgemeine Voraussetzungen wie Arbeitsspeicher, Betriebssystem und Grafikunterstützung findest du getrennt auf der Seite System & FAQ."],
         ["h", "Version und Verfügbarkeit prüfen"],
-        ["p", "Für den Pre-Alpha-Zugang ist die Anmeldung über Discord vorgesehen. Ein verfügbarer Download wird auf der Download-Seite angezeigt. Falls dort noch keine Datei freigegeben ist, meldet die Seite diesen Zustand ausdrücklich. Ein erfolgreicher Anmeldevorgang allein ist kein Beleg dafür, dass bereits eine neue Spielversion bereitsteht. Maßgeblich bleiben die sichtbaren Angaben zur Datei und die Ankündigungen im Logbuch."],
+        ["p", "Für den Alpha-Zugang ist die Anmeldung über Discord vorgesehen. Ein verfügbarer Download wird auf der Download-Seite angezeigt. Falls dort noch keine Datei freigegeben ist, meldet die Seite diesen Zustand ausdrücklich. Ein erfolgreicher Anmeldevorgang allein ist kein Beleg dafür, dass bereits eine neue Spielversion bereitsteht. Maßgeblich bleiben die sichtbaren Angaben zur Datei und die Ankündigungen im Logbuch."],
         ["h", "Wenn der Start nicht gelingt"],
         ["p", "Notiere Betriebssystem, Launcher-Version und den genauen Wortlaut einer Fehlermeldung. Prüfe zuerst, ob du die passende Plattformdatei verwendest und ob die Systemanforderungen erfüllt sind. Wenn das Problem bestehen bleibt, beschreibe im Discord-Kanal #bug-reports deine Schritte und ergänze die Logdatei aus dem Launcher. So können wir zwischen Installation, Aktualisierung und dem eigentlichen Spielstart unterscheiden."]
       ]
     },
     "en": {
       "title": "Using the launcher on Windows and Linux",
-      "excerpt": "From choosing a platform to the first launch: installation notes, updates and the limits of Pre-Alpha availability.",
+      "excerpt": "From choosing a platform to the first launch: installation notes, updates and the limits of Alpha availability.",
       "body": [
-        ["p", "The launcher is your entry point into the Space Game Pre-Alpha. It installs the game and keeps the available version up to date. Windows and Linux are supported. The download page provides platform selection and details about each file. This article explains the process and the information worth checking before you attempt a first launch."],
+        ["p", "The launcher is your entry point into the Space Game alpha. It installs the game and keeps the available version up to date. Windows and Linux are supported. The download page provides platform selection and details about each file. This article explains the process and the information worth checking before you attempt a first launch."],
         ["h", "Choose the correct platform"],
         ["p", "Use the file intended for your operating system. Windows uses a setup executable, while Linux uses an AppImage for x86_64. Before running anything, compare the filename and stated version with the details on the download page. Obtain the launcher through the intended access route rather than from unfamiliar redirects or files sent in private messages."],
         ["h", "Installing on Windows and Linux"],
         ["p", "On Windows, run the setup file and follow the instructions it displays. On Linux, make the downloaded AppImage executable, for example using chmod +x, and then run that file. Include the actual filename in the command. General requirements for memory, operating systems and graphics support are listed separately on the System & FAQ page."],
         ["h", "Check version and availability"],
-        ["p", "Pre-Alpha access is intended to use Discord sign-in. An available download is shown on the download page. If no file has been released there yet, the page states that explicitly. Completing sign-in does not itself mean that a new game build is available. The visible file information and announcements in the logbook remain the reference for what you can currently obtain."],
+        ["p", "Alpha access is intended to use Discord sign-in. An available download is shown on the download page. If no file has been released there yet, the page states that explicitly. Completing sign-in does not itself mean that a new game build is available. The visible file information and announcements in the logbook remain the reference for what you can currently obtain."],
         ["h", "When the launcher will not start"],
         ["p", "Record your operating system, launcher version and the exact wording of any error. First check that you selected the correct platform file and meet the system requirements. If the issue persists, describe your steps in the Discord #bug-reports channel and attach the launcher's log file. Those details help us distinguish installation, updating and starting the game itself instead of treating them as one problem."]
       ]
@@ -275,31 +275,31 @@
     "id": "news-0-4", "type": "news", "date": "2026-10-22",
     "cover": "fotoshooting/03_meridian_sonne_planet.png", "alt": "Meridian station near a planet and a bright star",
     "de": {
-      "title": "Pre-Alpha 0.4 ist verfügbar",
+      "title": "Alpha 0.4 ist verfügbar",
       "excerpt": "Asteroidenfelder, Handel und Cockpit-Anzeigen stehen im Mittelpunkt der 0.4-Entwicklung. Was du beim Testen des Builds beachten solltest.",
       "body": [
-        ["p", "Die 0.4-Entwicklung führt die drei Bereiche von Space Game enger zusammen: Erkundung, Ressourcenabbau und Handel. Als Referenz ist Build 0.4.2 ausgewiesen. Neue Asteroidenfelder, die Preisberechnung an Stationen und die Lesbarkeit im Cockpit bilden die wichtigsten Themen. Dieser Überblick ordnet die Schwerpunkte ein und erklärt, welche Rückmeldungen während der Pre-Alpha besonders hilfreich sind."],
+        ["p", "Die 0.4-Entwicklung führt die drei Bereiche von Space Game enger zusammen: Erkundung, Ressourcenabbau und Handel. Als Referenz ist Build 0.4.2 ausgewiesen. Neue Asteroidenfelder, die Preisberechnung an Stationen und die Lesbarkeit im Cockpit bilden die wichtigsten Themen. Dieser Überblick ordnet die Schwerpunkte ein und erklärt, welche Rückmeldungen während der Alpha besonders hilfreich sind."],
         ["h", "Erkundung und Ressourcenabbau"],
         ["p", "Asteroidenfelder werden als Gruppen mit erkennbaren Zwischenräumen betrachtet. Die Zusammensetzung eines Fundes soll dabei eine echte Auswahl ermöglichen. Ein Scan vor dem Abbau hilft dir, einen Asteroiden im Zusammenhang mit deinem Vorhaben zu bewerten. Achte beim Testen sowohl auf die Orientierung im Feld als auch darauf, ob die Informationen zu einem Fund deine nächste Entscheidung verständlich unterstützen."],
         ["h", "Handel zwischen Stationen"],
-        ["p", "Angebote hängen mit Bestand, Bedarf und dem Weg zwischen Stationen zusammen. Ziel ist ein Handelsmodell, in dem mehrere Routen nachvollziehbar interessant bleiben. Die Balance wird in der Pre-Alpha weiter geprüft. Wenn ein Preis unverständlich wirkt, notiere Rohstoff, Station und die konkrete Situation. So lässt sich ein auffälliger Einzelfall besser einordnen als mit einer allgemeinen Aussage über zu hohe oder zu niedrige Erlöse."],
+        ["p", "Angebote hängen mit Bestand, Bedarf und dem Weg zwischen Stationen zusammen. Ziel ist ein Handelsmodell, in dem mehrere Routen nachvollziehbar interessant bleiben. Die Balance wird in der Alpha weiter geprüft. Wenn ein Preis unverständlich wirkt, notiere Rohstoff, Station und die konkrete Situation. So lässt sich ein auffälliger Einzelfall besser einordnen als mit einer allgemeinen Aussage über zu hohe oder zu niedrige Erlöse."],
         ["h", "Anzeigen und Spielstand"],
-        ["p", "Auch die Cockpit-Anzeigen gehören zu den Schwerpunkten. Feste Positionen und klare Skalen sollen das Lesen während des Flugs erleichtern. Die Pre-Alpha bleibt jedoch ein Entwicklungsstand: Abläufe, Werte und die Kompatibilität von Spielständen können sich bei größeren Änderungen verändern. Hinweise zu solchen Änderungen gehören ins Logbuch; verlasse dich deshalb nicht auf langfristig unveränderte Bedingungen zwischen unterschiedlichen Builds."],
+        ["p", "Auch die Cockpit-Anzeigen gehören zu den Schwerpunkten. Feste Positionen und klare Skalen sollen das Lesen während des Flugs erleichtern. Die Alpha bleibt jedoch ein Entwicklungsstand: Abläufe, Werte und die Kompatibilität von Spielständen können sich bei größeren Änderungen verändern. Hinweise zu solchen Änderungen gehören ins Logbuch; verlasse dich deshalb nicht auf langfristig unveränderte Bedingungen zwischen unterschiedlichen Builds."],
         ["h", "Zugang und Rückmeldungen"],
         ["p", "Die Download-Seite zeigt, welche Launcher-Datei für deine Plattform bereitsteht. Prüfe dort die Version und lies die Systemanforderungen vor dem Start. Fehler kannst du im Discord-Kanal #bug-reports melden, allgemeine Eindrücke in #feedback. Nenne den verwendeten Build und ergänze bei technischen Problemen eine Logdatei. Deine Rückmeldungen helfen dabei, die beschriebenen Systeme anhand tatsächlicher Spielsituationen weiterzuentwickeln."]
       ]
     },
     "en": {
-      "title": "Pre-Alpha 0.4 is available",
+      "title": "Alpha 0.4 is available",
       "excerpt": "Asteroid fields, trading and cockpit displays are central to the 0.4 development cycle. What to keep in mind when testing the build.",
       "body": [
-        ["p", "The 0.4 development cycle brings Space Game's three activities closer together: exploration, resource extraction and trading. Build 0.4.2 is the stated reference. Asteroid fields, station pricing and cockpit readability are the principal themes. This overview explains those priorities and the feedback that is particularly useful while the game remains in Pre-Alpha."],
+        ["p", "The 0.4 development cycle brings Space Game's three activities closer together: exploration, resource extraction and trading. Build 0.4.2 is the stated reference. Asteroid fields, station pricing and cockpit readability are the principal themes. This overview explains those priorities and the feedback that is particularly useful while the game remains in alpha."],
         ["h", "Exploration and resource extraction"],
         ["p", "Asteroid fields are considered as clusters with recognisable gaps between them. The composition of a find should support a real choice. Scanning before extraction lets you judge an asteroid against your current objective. While testing, consider both navigation through the field and whether the information about a find helps you understand what a sensible next decision might be."],
         ["h", "Trading between stations"],
-        ["p", "Offers relate to stock, demand and the journey between stations. The aim is a trading model in which several routes remain interesting for understandable reasons. Balance continues to be tested during Pre-Alpha. If a price seems confusing, record the resource, station and circumstances. A concrete example is easier to investigate than a general statement that returns are too high or too low."],
+        ["p", "Offers relate to stock, demand and the journey between stations. The aim is a trading model in which several routes remain interesting for understandable reasons. Balance continues to be tested during the alpha. If a price seems confusing, record the resource, station and circumstances. A concrete example is easier to investigate than a general statement that returns are too high or too low."],
         ["h", "Displays and saved games"],
-        ["p", "Cockpit displays are another focus. Stable positions and clear scales should make them easier to read in flight. Pre-Alpha is still a development state, however: interactions, values and save compatibility can change when larger adjustments are made. Notices about those changes belong in the logbook, so do not assume that conditions will remain identical across different builds."],
+        ["p", "Cockpit displays are another focus. Stable positions and clear scales should make them easier to read in flight. The alpha is still a development state, however: interactions, values and save compatibility can change when larger adjustments are made. Notices about those changes belong in the logbook, so do not assume that conditions will remain identical across different builds."],
         ["h", "Access and feedback"],
         ["p", "The download page shows which launcher file is available for your platform. Check its version there and read the system requirements before starting. Report technical issues in Discord's #bug-reports channel and general impressions in #feedback. Include the build you used and attach a log for technical problems. Your reports help us develop these systems using actual situations encountered while playing."]
       ]
@@ -310,10 +310,10 @@
     "cover": "fotoshooting/07_skycity_von_unten.png", "alt": "Sky City space station viewed from below",
     "de": {
       "title": "Unser Discord-Server ist offen",
-      "excerpt": "Ein gemeinsamer Ort für Pre-Alpha-Zugang, Rückmeldungen und Ankündigungen. So findest du die passende Stelle für Fragen und Fehlerberichte.",
+      "excerpt": "Ein gemeinsamer Ort für Alpha-Zugang, Rückmeldungen und Ankündigungen. So findest du die passende Stelle für Fragen und Fehlerberichte.",
       "body": [
-        ["p", "Für die Pre-Alpha nutzen wir Discord als gemeinsamen Ort für Zugang, Feedback und Ankündigungen. Dort kannst du deine Beobachtungen mit uns und anderen Testern teilen. Du musst dafür kein Experte für Raumschiffe oder Spieleentwicklung sein. Besonders hilfreich sind konkrete Eindrücke dazu, welche Abläufe verständlich wirken und an welcher Stelle Orientierung oder Informationen fehlen."],
-        ["h", "Zugang zur Pre-Alpha"],
+        ["p", "Für die Alpha nutzen wir Discord als gemeinsamen Ort für Zugang, Feedback und Ankündigungen. Dort kannst du deine Beobachtungen mit uns und anderen Testern teilen. Du musst dafür kein Experte für Raumschiffe oder Spieleentwicklung sein. Besonders hilfreich sind konkrete Eindrücke dazu, welche Abläufe verständlich wirken und an welcher Stelle Orientierung oder Informationen fehlen."],
+        ["h", "Zugang zur Alpha"],
         ["p", "Die Website führt dich über die Download-Seite zum vorgesehenen Discord-Zugang. Dort wird auch angezeigt, ob die Anmeldung und eine Launcher-Datei bereits verfügbar sind. Der Server selbst ist unabhängig davon ein Ort für Fragen und Austausch. Eine Anmeldung ist keine Zusage über einen bestimmten neuen Build; maßgeblich sind die Angaben zum Download und die veröffentlichten Ankündigungen im Logbuch."],
         ["h", "Feedback und Fehler trennen"],
         ["p", "Für allgemeine Eindrücke zum Spielablauf verwenden wir #feedback. Technische Probleme gehören in #bug-reports. Diese Trennung hilft uns, Berichte wiederzufinden und Rückfragen an der passenden Stelle zu stellen. Beschreibe möglichst, was du tun wolltest und was du tatsächlich gesehen hast. Eine genaue Beobachtung ist wertvoller als eine Vermutung über einen Fehler im Hintergrund."],
@@ -325,10 +325,10 @@
     },
     "en": {
       "title": "Our Discord server is open",
-      "excerpt": "A shared place for Pre-Alpha access, feedback and announcements. Find the right channel for questions and technical reports.",
+      "excerpt": "A shared place for Alpha access, feedback and announcements. Find the right channel for questions and technical reports.",
       "body": [
-        ["p", "For the Pre-Alpha, Discord is our shared place for access, feedback and announcements. You can discuss observations with us and other testers there. You do not need to be an expert on spacecraft or game development. Concrete impressions about which activities feel understandable, and where orientation or information seems to be missing, are particularly useful."],
-        ["h", "Pre-Alpha access"],
+        ["p", "For the alpha, Discord is our shared place for access, feedback and announcements. You can discuss observations with us and other testers there. You do not need to be an expert on spacecraft or game development. Concrete impressions about which activities feel understandable, and where orientation or information seems to be missing, are particularly useful."],
+        ["h", "Alpha access"],
         ["p", "The website's download page leads to the intended Discord access route. It also states whether sign-in and a launcher file are available. The server itself remains a place for questions and conversation independently of that status. Signing in is not a promise of a particular new build; the file details and published logbook announcements are the reference for availability."],
         ["h", "Separate feedback from technical reports"],
         ["p", "Use #feedback for general impressions about playing, and #bug-reports for technical issues. Keeping those conversations separate helps us find reports and ask follow-up questions in the right place. Explain what you wanted to do and what you actually observed. A precise account of the situation is more valuable than a guess about an unseen problem behind it."],

@@ -226,13 +226,14 @@ def test_sections_roles_and_approval_on_the_page(team, team_url, client):
     assert "sg-team-featured" in html
     assert "sg-contributor-icon" in html  # no image: person icon
     assert "Cy Pending" not in html
-    assert "Contributors" not in html  # empty sections are not shown
+    # Empty sections are not shown (the footer still links the page).
+    assert 'id="team-contributors-title"' not in html
 
     pending.review(Person.ACTIVE, by="discord:42")
     assert pending.memberships.get().section == sections["contributors"]
     html = client.get(team_url).content.decode()
     assert "Cy Pending" in html
-    assert "Contributors" in html
+    assert 'id="team-contributors-title">Contributors</h2>' in html
 
     client.post(reverse("set_language"), {"language": "de", "next": team_url})
     german = client.get(team_url).content.decode()

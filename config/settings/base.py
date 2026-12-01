@@ -582,11 +582,44 @@ if SG_DISCORD_CLIENT_ID and SG_DISCORD_CLIENT_SECRET:
         "secret": SG_DISCORD_CLIENT_SECRET,
         "key": "",
     }
-# Seeds the Twitch link of the footer alias (install_footer); edit it in the CMS later.
-SG_TWITCH_URL = env("SPACE_GAME_TWITCH_URL", default="")
+# Seed the community and legal links of the footer alias (install_footer) and
+# the template fallback footer; edit the published footer in the CMS later.
+# An empty value leaves the link out.
+SG_DISCORD_URL = env("SPACE_GAME_DISCORD_URL", default="https://discord.gg/TeGQrqprRM")
+SG_YOUTUBE_URL = env(
+    "SPACE_GAME_YOUTUBE_URL",
+    default="https://www.youtube.com/@monkeycabstudio",
+)
+SG_TWITCH_URL = env("SPACE_GAME_TWITCH_URL", default="https://www.twitch.tv/monkeycab")
+SG_IMPRINT_URL = env(
+    "SPACE_GAME_IMPRINT_URL",
+    default="https://monkey.cab/impressum.html",
+)
+SG_PRIVACY_URL = env(
+    "SPACE_GAME_PRIVACY_URL",
+    default="https://monkey.cab/datenschutz.html",
+)
+# Launcher destinations used when a Launcher Platform plugin has neither a file
+# nor its own URL. The file names stay the same for every release, so these
+# links always serve the current launcher. Keys: theme.downloads.LAUNCHER_PLATFORMS.
+SG_LAUNCHER_BASE_URL = "https://spacegame.monkey.cab/download/launcher/"
 SG_LAUNCHER_URLS = {
-    "win": env("SPACE_GAME_WINDOWS_DOWNLOAD_URL", default=""),
-    "linux": env("SPACE_GAME_LINUX_DOWNLOAD_URL", default=""),
+    "win": env(
+        "SPACE_GAME_WINDOWS_DOWNLOAD_URL",
+        default=f"{SG_LAUNCHER_BASE_URL}SpaceGameLauncher-Windows.exe",
+    ),
+    "linux": env(
+        "SPACE_GAME_LINUX_DOWNLOAD_URL",
+        default=f"{SG_LAUNCHER_BASE_URL}SpaceGameLauncher-Linux.tar.gz",
+    ),
+    "mac-arm": env(
+        "SPACE_GAME_MAC_ARM_DOWNLOAD_URL",
+        default=f"{SG_LAUNCHER_BASE_URL}SpaceGameLauncher-Mac-AppleSilicon.zip",
+    ),
+    "mac-intel": env(
+        "SPACE_GAME_MAC_INTEL_DOWNLOAD_URL",
+        default=f"{SG_LAUNCHER_BASE_URL}SpaceGameLauncher-Mac-Intel.zip",
+    ),
 }
 COOKIE_LOVE_COOKIE_SECURE = env.bool("COOKIE_LOVE_COOKIE_SECURE", default=True)
 
