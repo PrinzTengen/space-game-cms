@@ -50,10 +50,11 @@ EXCLUDED_MODELS = {
     "oauth2_provider.grant",
     "oauth2_provider.idtoken",
     "oauth2_provider.refreshtoken",
+    "team.teamevent",
 }
 # Fields that change as a side effect and alone are not worth an entry.
 IGNORED_FIELDS = {"last_login", "last_used_at"}
-SENSITIVE = re.compile(r"password|secret|token|otp|recovery|code_hash", re.I)
+SENSITIVE = re.compile(r"password|secret|token|otp|recovery|code_hash|key_hash", re.I)
 SENSITIVE_MODELS = {"mfa.authenticator": {"data"}}
 SKIPPED_COMMANDS = {"migrate", "makemigrations", "runserver", "test", "collectstatic"}
 MAX_VALUE = 300
@@ -66,8 +67,12 @@ MAX_EVENTS_PER_CONTEXT = 500
 
 
 @contextmanager
-def scope(*, source, user=None, request=None, client="", ip=None):
-    """Attribute everything inside to user (or request.user) from source."""
+def scope(*, source, user=None, request=None, client="", ip=None, actor_name=""):  # noqa: PLR0913
+    """Attribute everything inside to user (or request.user) from source.
+
+    actor_name names an actor without a Django user, e.g. a Discord member
+    acting through the bot.
+    """
     token = _context.set(
         {
             "source": source,
@@ -75,6 +80,7 @@ def scope(*, source, user=None, request=None, client="", ip=None):
             "request": request,
             "client": client,
             "ip": ip,
+            "actor_name": actor_name,
             "request_id": uuid.uuid4().hex,
             "count": 0,
         },
@@ -112,7 +118,9 @@ def display_name(user):
 
 def _attributed(ctx):
     """Only record when someone (or an explicit shell/command run) acted."""
-    return ctx is not None and (actor_of(ctx) is not None or ctx["source"] == "cli")
+    return ctx is not None and (
+        actor_of(ctx) is not None or ctx["source"] == "cli" or bool(ctx["actor_name"])
+    )
 
 
 def record(  # noqa: PLR0913
@@ -137,7 +145,12 @@ def record(  # noqa: PLR0913
     request_id = ctx["request_id"] if ctx else uuid.uuid4().hex
     return AuditEvent.objects.create(
         actor=actor if actor and actor.pk else None,
-        actor_name=(actor_name or display_name(actor) or _system_name(ctx))[:255],
+        actor_name=(
+            actor_name
+            or display_name(actor)
+            or (ctx["actor_name"] if ctx else "")
+            or _system_name(ctx)
+        )[:255],
         source=source or (ctx["source"] if ctx else "system"),
         client=(ctx["client"] if ctx else "")[:120],
         ip=ctx["ip"] if ctx else None,

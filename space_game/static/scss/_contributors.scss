@@ -84,3 +84,23 @@
 
   a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
 }
+
+// Team page (apphook): sections, role groups and the no-image icon.
+.sg-team-section + .sg-team-section { padding-top: 0; }
+.sg-team-intro { max-width: 70ch; margin: 12px 0 0; color: var(--sg-dim); }
+
+.sg-team-role-heading {
+  margin: clamp(24px, 4vw, 36px) 0 0;
+  color: var(--sg-accent);
+  font-size: 14px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sg-contributor-icon svg { width: 44px; height: 44px; }
+
+@media (min-width: 860px) {
+  .sg-team-featured .sg-contributor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sg-team-featured .sg-contributor-portrait { width: 112px; height: 112px; }

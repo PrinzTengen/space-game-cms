@@ -31,6 +31,7 @@ class AuditEvent(models.Model):
     SOURCES = [
         ("admin", "Admin / CMS editor"),
         ("mcp", "MCP"),
+        ("bot", "Discord bot"),
         ("api", "REST API"),
         ("web", "Website"),
         ("cli", "Shell / command"),

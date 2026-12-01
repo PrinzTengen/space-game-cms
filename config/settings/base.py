@@ -142,6 +142,7 @@ LOCAL_APPS = [
     "space_game.control",
     "space_game.users",
     "space_game.theme",
+    "space_game.team",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -588,3 +589,34 @@ SG_LAUNCHER_URLS = {
     "linux": env("SPACE_GAME_LINUX_DOWNLOAD_URL", default=""),
 }
 COOKIE_LOVE_COOKIE_SECURE = env.bool("COOKIE_LOVE_COOKIE_SECURE", default=True)
+
+# Team page bot API (docs/team-api.md)
+# ------------------------------------------------------------------------------
+# Public site URL for absolute image and page links in API responses.
+TEAM_PUBLIC_URL = env("TEAM_PUBLIC_URL", default=MCP_BASE_URL).rstrip("/")
+# Rate limits per bot key (all requests) and per Discord member (changes).
+TEAM_API_RATES = {
+    "key": env("TEAM_API_RATE_KEY", default="600/min"),
+    "discord_user": env("TEAM_API_RATE_DISCORD_USER", default="20/min"),
+    # Deleting an own profile cannot be undone: few per key, so a leaked
+    # key cannot wipe the page.
+    "self_delete": env("TEAM_API_RATE_SELF_DELETE", default="10/hour"),
+}
+# The bot key travels in the Authorization header: only accept it over HTTPS.
+# Production turns this on; set TEAM_API_REQUIRE_HTTPS=false only when the
+# bot talks to the container over a private network.
+TEAM_API_REQUIRE_HTTPS = env.bool("TEAM_API_REQUIRE_HTTPS", default=False)
+# Largest request body the bot API reads (images are at most 5 MB).
+TEAM_API_MAX_BODY = 6 * 1024 * 1024
+# Push events to the bot as signed webhooks. Off while the URL is empty; the
+# bot polls GET /api/v1/team/events instead.
+TEAM_WEBHOOK_URL = env("TEAM_WEBHOOK_URL", default="")
+TEAM_WEBHOOK_SECRET = env("TEAM_WEBHOOK_SECRET", default="")
+# Events contain profile data; they are deleted after this many days.
+TEAM_EVENT_RETENTION_DAYS = env.int("TEAM_EVENT_RETENTION_DAYS", default=90)
+CELERY_BEAT_SCHEDULE = {
+    "team-prune-events": {
+        "task": "space_game.team.tasks.prune_events",
+        "schedule": 24 * 60 * 60,
+    },
+}
