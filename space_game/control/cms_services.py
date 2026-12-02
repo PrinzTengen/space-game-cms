@@ -771,6 +771,15 @@ def _validate_new_plugin(user, content, placeholder, slot, plugin_type, parent):
             f"{', '.join(configured)}"
         )
         raise ValidationError(msg)
+    excluded = get_placeholder_conf("excluded_plugins", slot, template) or []
+    if plugin_type in excluded:
+        hint = (
+            " A hero goes into the slot 'hero'."
+            if plugin_type == "SpaceGameHeroPlugin"
+            else ""
+        )
+        msg = f"{plugin_type} is not allowed in '{slot}'.{hint}"
+        raise ValidationError(msg)
     try:
         has_reached_plugin_limit(placeholder, plugin_type, content.language, template)
     except PluginLimitReached as exc:

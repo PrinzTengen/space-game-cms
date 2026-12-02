@@ -63,6 +63,9 @@ and plugins_read(action="schema", plugin_type) for its fields. Use \
 plugins_write(action="tree") to build nested components (FAQ with items, \
 footer slot with links, cards) in one atomic call, and action="copy" to reuse \
 plugins, e.g. EN to DE.
+- The page frame is fixed by the templates: the slot "hero" runs full width \
+under the header (the only place for a hero), every other slot sits in one page \
+container. Add no container or grid plugins just for width.
 - Links in plugin values: {"internal_link": "cms.page:<page_id>"} or \
 {"external_link": "https://..."}. Files/images: upload with media_upload, then \
 pass the returned {"model","pk"} or pk.

@@ -2,6 +2,11 @@
 
 {% load cms_tags i18n %}
 
+{% block hero %}
+  {% language current_pagecontent.language %}
+    {% placeholder "hero" %}
+  {% endlanguage %}
+{% endblock hero %}
 {% block content %}
   {% language current_pagecontent.language %}
     {% placeholder "download_header" %}
