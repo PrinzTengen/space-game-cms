@@ -1,7 +1,10 @@
 from http import HTTPStatus
+from types import SimpleNamespace
 
 import pytest
 from asgiref.sync import async_to_sync
+from django.core.cache import cache
+from django_ratelimit import core as ratelimit_core
 
 from space_game.control.ratelimit import MCPRateLimitMiddleware
 
@@ -81,8 +84,16 @@ def _call(app, ip="203.0.113.7"):
     return sent[0]
 
 
-def test_mcp_requests_are_throttled_per_ip(settings):
+def test_mcp_requests_are_throttled_per_ip(settings, monkeypatch):
     settings.STAFF_RATE_LIMITS = {"mcp": "2/m"}
+    # Fixed clock: the three calls must land in the same one-minute window,
+    # otherwise the test fails whenever it runs across a window boundary.
+    cache.clear()
+    monkeypatch.setattr(
+        ratelimit_core,
+        "time",
+        SimpleNamespace(time=lambda: 1_800_000_000),
+    )
     app = MCPRateLimitMiddleware(_app(200))
     assert _call(app)["status"] == HTTPStatus.OK
     assert _call(app)["status"] == HTTPStatus.OK

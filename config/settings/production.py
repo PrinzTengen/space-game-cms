@@ -54,6 +54,10 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 TEAM_API_REQUIRE_HTTPS = env.bool("TEAM_API_REQUIRE_HTTPS", default=True)
 # https://docs.djangoproject.com/en/dev/ref/settings/#secure-ssl-redirect
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
+# The bot calls http://django:5000 inside the Docker network; a redirect to
+# https://django:5000 would break it. From outside, the API itself refuses
+# plain HTTP (https_required), so nothing is lost.
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/team/"]
 # Secure cookies need HTTPS. DJANGO_SECURE_COOKIES=False only for plain-HTTP
 # deployments reached via IP:port (see deploy/deploy.ps1); keep True behind TLS.
 SECURE_COOKIES = env.bool("DJANGO_SECURE_COOKIES", default=True)

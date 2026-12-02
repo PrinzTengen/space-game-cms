@@ -171,3 +171,26 @@ def test_revoked_keys_never_work_again_with_their_old_secret(capsys, client):
     shown = [str(message) for message in response.context["messages"]]
     assert any("sgk_" in message for message in shown)
     assert BotApiKey.authenticate(new) is None
+
+
+@pytest.mark.django_db
+def test_the_bot_in_the_docker_network_may_use_plain_http(bot, client, settings):
+    settings.TEAM_API_REQUIRE_HTTPS = True
+    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "django", "space-game.gg"]
+    auth = {"Authorization": f"Bearer {bot.raw}"}
+    internal = client.get(BASE + "/platforms", headers=auth, HTTP_HOST="django:5000")
+    assert internal.status_code == HTTPStatus.OK
+
+    # Through nginx/Traefik (X-Forwarded-For is always set) a forged Host does not help.
+    proxied = client.get(
+        BASE + "/platforms",
+        headers={**auth, "X-Forwarded-For": "203.0.113.7"},
+        HTTP_HOST="django",
+    )
+    assert proxied.json()["error"]["code"] == "https_required"
+    public = client.get(BASE + "/platforms", headers=auth, HTTP_HOST="space-game.gg")
+    assert public.json()["error"]["code"] == "https_required"
+
+    settings.TEAM_API_INTERNAL_HOSTS = []
+    closed = client.get(BASE + "/platforms", headers=auth, HTTP_HOST="django")
+    assert closed.json()["error"]["code"] == "https_required"
