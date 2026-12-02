@@ -81,6 +81,12 @@ def template_slots(template):
             {
                 "slot": slot,
                 "allowed_root_plugins": get_placeholder_conf("plugins", slot, template),
+                "excluded_plugins": get_placeholder_conf(
+                    "excluded_plugins",
+                    slot,
+                    template,
+                )
+                or [],
                 "limits": get_placeholder_conf("limits", slot, template) or {},
             },
         )
