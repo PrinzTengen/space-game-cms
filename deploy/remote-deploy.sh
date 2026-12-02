@@ -113,6 +113,12 @@ fi
 
 step "Starte alle Dienste"
 "${COMPOSE[@]}" up -d --remove-orphans
+# nginx gets proxy.conf as a single-file bind mount (docker-compose.ip.yml). The
+# code was unpacked into new files above, but a running container keeps the old,
+# deleted file, and compose does not recreate it when only the file content
+# changed. Without this, changes to proxy.conf (e.g. the block of the bot API)
+# would silently not take effect.
+"${COMPOSE[@]}" up -d --no-deps --force-recreate nginx
 
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   step "Öffne Port $APP_PORT in der Firewall (ufw)"
@@ -139,3 +145,11 @@ else
   "${COMPOSE[@]}" logs --tail 60 django
   fail "App antwortet nicht auf Port $APP_PORT – siehe Logs oben"
 fi
+
+# The bot API is internal only (the bot calls http://django:5000); nginx must
+# answer it with 404 from outside.
+api=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$APP_PORT/api/v1/team/platforms" || true)
+if [ "$api" != "404" ]; then
+  fail "Bot-API ist über nginx erreichbar (HTTP $api statt 404) – proxy.conf prüfen"
+fi
+printf '\033[1;32mBot-API nach außen gesperrt (HTTP 404).\033[0m\n'
