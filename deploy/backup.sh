@@ -53,7 +53,12 @@ done
 
 [ "$(id -u)" -eq 0 ] || fail "Bitte als root ausführen (sudo)."
 case "$KEEP" in ""|*[!0-9]*) [ -z "$KEEP" ] || fail "--keep erwartet eine Zahl" ;; esac
-case "$DEST" in /|/root|/etc|/var|/opt|/usr|/home|"") fail "Unsicheres Ziel: '$DEST'" ;; esac
+case "$DEST" in /*) ;; *) fail "--dest braucht einen absoluten Pfad" ;; esac
+DEST="$(realpath -m -- "$DEST")"
+case "$DEST" in
+  /|/root|/etc|/var|/var/lib|/var/backups|/opt|/usr|/home|/tmp|/srv|/boot|/bin|/sbin|/lib|/dev|/proc|/sys|/run)
+    fail "Unsicheres Ziel: '$DEST'" ;;
+esac
 [ -f "$APP_DIR/docker-compose.production.yml" ] || fail "$APP_DIR ist kein Space-Game-Verzeichnis"
 
 cd "$APP_DIR"
@@ -63,8 +68,9 @@ COMPOSE=(docker compose -p space_game -f docker-compose.production.yml)
 
 STAMP="$(date +%Y-%m-%d_%H%M%S)"
 TARGET="$DEST/$STAMP"
-mkdir -p "$DEST"
-chmod 700 "$DEST"
+# Only a folder the script creates gets mode 700; an existing one stays as it is.
+# Each backup folder is 700 anyway (umask 077).
+[ -d "$DEST" ] || install -d -m 700 "$DEST"
 mkdir "$TARGET"
 # A broken run leaves no half backup that looks complete.
 finished=0
@@ -88,7 +94,12 @@ step "Datenbank (pg_dump)"
 # --- Media --------------------------------------------------------------------
 if [ "$WITH_MEDIA" -eq 1 ]; then
   step "Uploads (media)"
-  "${COMPOSE[@]}" exec -T django tar -czf - -C /app/space_game/media . > "$TARGET/media.tar.gz"
+  # Exit code 1 only means a file changed while it was read (an upload during
+  # the backup); the archive is still usable. 2 and higher are real errors.
+  rc=0
+  "${COMPOSE[@]}" exec -T django tar -czf - -C /app/space_game/media . > "$TARGET/media.tar.gz" || rc=$?
+  [ "$rc" -le 1 ] || fail "tar für media brach mit $rc ab"
+  [ "$rc" -eq 0 ] || warn "Während des Backups hat sich ein Upload geändert; das Archiv ist trotzdem lesbar."
   tar -tzf "$TARGET/media.tar.gz" > /dev/null || fail "media.tar.gz ist beschädigt"
 fi
 
@@ -103,7 +114,9 @@ if [ "$WITH_BOT" -eq 1 ]; then
     # container is read-only, so the copy goes through stdout, not a file.
     docker exec -i "$bot" python - > "$TARGET/bot.sqlite3" <<'PY'
 import os, sqlite3, sys
-source = sqlite3.connect(os.path.join(os.environ.get("DATA_DIR", "/data"), "monkey_bot.sqlite3"))
+path = os.path.join(os.environ.get("DATA_DIR", "/data"), "monkey_bot.sqlite3")
+# Read-only: a wrong path fails instead of creating an empty database.
+source = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
 copy = sqlite3.connect(":memory:")
 source.backup(copy)
 sys.stdout.buffer.write(copy.serialize())
@@ -123,8 +136,8 @@ if [ "$WITH_SECRETS" -eq 1 ]; then
   passphrase="${BACKUP_PASSPHRASE:-}"
   if [ -z "$passphrase" ]; then
     [ -t 0 ] || fail "Ohne Terminal bitte BACKUP_PASSPHRASE setzen"
-    read -rsp "Passphrase für die Env-Dateien: " passphrase; echo
-    read -rsp "Noch einmal: " again; echo
+    IFS= read -rsp "Passphrase für die Env-Dateien: " passphrase; echo
+    IFS= read -rsp "Noch einmal: " again; echo
     [ "$passphrase" = "$again" ] || fail "Die Passphrasen stimmen nicht überein"
     [ "${#passphrase}" -ge 12 ] || fail "Bitte mindestens 12 Zeichen"
   fi
@@ -132,7 +145,7 @@ if [ "$WITH_SECRETS" -eq 1 ]; then
   extra=()
   [ -f "$BOT_DIR/.env" ] && extra=(-C "$BOT_DIR" .env)
   tar -czf - -C "$APP_DIR" "${files[@]}" "${extra[@]}" \
-    | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+    | gpg --batch --yes --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3 \
         --symmetric --cipher-algo AES256 -o "$TARGET/env.tar.gz.gpg" 3<<<"$passphrase"
   unset passphrase again
 fi

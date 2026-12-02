@@ -59,8 +59,9 @@ $C run --rm --no-deps -T --entrypoint sh django -c \
 ```sh
 cd /opt/monkey-bot
 docker compose -p monkey-bot stop
+# Remove journal files first: SQLite would roll an old journal back onto the restored file.
 docker run --rm -i -u 10001 -v monkey-bot_bot-data:/data --entrypoint sh monkey-bot-monkey-bot \
-  -c 'cat > /data/monkey_bot.sqlite3' < $B/bot.sqlite3
+  -c 'rm -f /data/monkey_bot.sqlite3-journal /data/monkey_bot.sqlite3-wal /data/monkey_bot.sqlite3-shm && cat > /data/monkey_bot.sqlite3' < $B/bot.sqlite3
 docker compose -p monkey-bot -f compose.yaml -f compose.cms.yaml up -d
 ```
 
@@ -68,6 +69,7 @@ docker compose -p monkey-bot -f compose.yaml -f compose.cms.yaml up -d
 
 ```sh
 gpg -d $B/env.tar.gz.gpg | tar -tzf -          # erst nur anschauen
+install -d -m 700 /root/restored-env
 gpg -d $B/env.tar.gz.gpg | tar -xzf - -C /root/restored-env
 ```
 

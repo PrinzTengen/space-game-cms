@@ -1,3 +1,9 @@
+networks:
+  # Bot API network (Docker name space_game_botapi). internal: no route to the
+  # internet; django and the bot keep their own default networks for that.
+  botapi:
+    internal: true
+
 volumes:
   production_postgres_data: {}
   production_postgres_data_backups: {}
@@ -23,6 +29,11 @@ services:
       - ./.envs/.production/.django
       - ./.envs/.production/.postgres
     command: /start
+    networks:
+      - default
+      # Only django and the Discord bot (compose.cms.yaml in space-game-bot) are
+      # in here, so the bot cannot reach Postgres or Redis.
+      - botapi
 
   postgres:
     build:
@@ -60,16 +71,19 @@ services:
     <<: *django
     image: space_game_production_celeryworker
     command: /start-celeryworker
+    networks: [default]
 
   celerybeat:
     <<: *django
     image: space_game_production_celerybeat
     command: /start-celerybeat
+    networks: [default]
 
   flower:
     <<: *django
     image: space_game_production_flower
     command: /start-flower
+    networks: [default]
 
   nginx:
     build:

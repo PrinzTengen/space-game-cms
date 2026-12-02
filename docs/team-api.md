@@ -275,7 +275,8 @@ Direktnachricht bei eingereicht, in Prüfung, online, abgelehnt. Env:
   API am Host (`TEAM_API_INTERNAL_HOSTS`, Standard `django`, muss auch in
   `DJANGO_ALLOWED_HOSTS` stehen) und daran, dass die Anfrage keinen Proxy passiert
   hat (kein `X-Forwarded-For`). Im IP-Betrieb sperrt nginx `/api/v1/team/` nach
-  außen komplett (404).
+  außen komplett (404). Der Bot hängt nur im Netz `space_game_botapi`, in dem
+  außer ihm nur Django ist (kein Postgres, kein Redis).
 - **Keys:** Neue Keys brauchen `--scopes`; am besten getrennte Keys für
   `team:self`, `team:admin` und `team:events`. Ein gesperrter Key bekommt beim
   Reaktivieren immer ein neues Geheimnis.
