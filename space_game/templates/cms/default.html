@@ -3,6 +3,9 @@
 {% load cms_tags %}
 
 {% block title %}{% page_attribute "page_title" %} | Space Game{% endblock title %}
+{% block hero %}
+  {% placeholder "hero" %}
+{% endblock hero %}
 {% block content %}
   {% placeholder "content" %}
 {% endblock content %}

@@ -35,8 +35,15 @@ button:disabled { cursor: not-allowed; }
 ::selection { background: var(--sg-accent); color: var(--sg-on-accent); }
 :focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
 .container { width: 100%; max-width: 1240px; padding-inline: var(--sg-gutter); margin-inline: auto; }
-.site-main { flex: 1 0 auto; padding-block: clamp(40px, 6vw, 72px) clamp(64px, 8vw, 112px); }
-.landing-main { padding-block: 0; }
+.site-main { flex: 1 0 auto; }
+.site-content { padding-block: clamp(40px, 6vw, 72px) clamp(64px, 8vw, 112px); }
+.landing-main .site-content { padding-block: 0; }
+// One container per page. Components and grid plugins bring their own
+// .container; inside the page container it must not narrow the content again.
+.site-content :is(.container, .container-fluid, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl) {
+  max-width: none;
+  padding-inline: 0;
+}
 .space-section { padding-block: var(--sg-section-y); }
 #discover { padding-top: clamp(40px, 6vw, 80px); }
 .eyebrow { margin: 0 0 12px; color: var(--sg-accent); font-size: 12px; font-weight: 600; letter-spacing: .12em; line-height: 1.4; text-transform: uppercase; }

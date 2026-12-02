@@ -46,6 +46,8 @@ from space_game.control.services import form_data
 from space_game.control.services import plain
 from space_game.control.services import request_for
 from space_game.control.services import schema
+from space_game.theme.layout import HERO_PLUGIN
+from space_game.theme.layout import hero_slot
 
 KINDS = {"page": PageContent, "story": PostContent, "alias": AliasContent}
 MAX_TREE_NODES = 200
@@ -753,6 +755,17 @@ def validate_plugin_parent(cls, parent, slot, content):
             raise ValidationError(msg)
 
 
+def _check_excluded(plugin_type, slot, template):
+    """The slot's excluded_plugins apply at every depth, like in the editor."""
+    excluded = get_placeholder_conf("excluded_plugins", slot, template) or []
+    if plugin_type in excluded:
+        hint = ""
+        if plugin_type == HERO_PLUGIN:
+            hint = f" A hero goes into the slot '{hero_slot(template)}'."
+        msg = f"{plugin_type} is not allowed in '{slot}'.{hint}"
+        raise ValidationError(msg)
+
+
 def _validate_new_plugin(user, content, placeholder, slot, plugin_type, parent):
     try:
         cls = plugin_pool.get_plugin(plugin_type)
@@ -771,6 +784,7 @@ def _validate_new_plugin(user, content, placeholder, slot, plugin_type, parent):
             f"{', '.join(configured)}"
         )
         raise ValidationError(msg)
+    _check_excluded(plugin_type, slot, template)
     try:
         has_reached_plugin_limit(placeholder, plugin_type, content.language, template)
     except PluginLimitReached as exc:
@@ -1034,9 +1048,11 @@ def plugins(
             msg = "The source contains no plugins."
             raise ValidationError(msg)
         ids = {plugin.pk for plugin in sources}
+        template = template_of(content)
         for plugin in sources:
             if not placeholder.has_add_plugin_permission(user, plugin.plugin_type):
                 raise PermissionDenied
+            _check_excluded(plugin.plugin_type, slot, template)  # nested ones too
             if plugin.parent_id not in ids:
                 _validate_new_plugin(
                     user,

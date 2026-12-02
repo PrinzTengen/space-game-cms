@@ -49,9 +49,17 @@
        href="#main-content">{% translate "Skip to content" %}</a>
     {% block body %}
       {% include "theme/header.html" %}
+      {% comment %}
+        The same frame on every page: the hero runs full width under the header,
+        everything else sits in exactly one container that ends before the footer.
+        Containers inside the content (components, grid plugins) take its width
+        instead of narrowing it again (see .site-content in _orbit.scss).
+      {% endcomment %}
       <main id="main-content"
             class="site-main {% block main_class %}{% endblock main_class %}">
-        <div class="{% block content_container_class %}container{% endblock content_container_class %}">
+        {% block hero %}
+        {% endblock hero %}
+        <div class="container site-content">
           {% if messages %}
             {% for message in messages %}
               <div class="alert alert-dismissible {% if message.tags %}alert-{{ message.tags }}{% endif %}">

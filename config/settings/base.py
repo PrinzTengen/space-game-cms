@@ -494,7 +494,6 @@ SPECTACULAR_SETTINGS = {
 CMS_TEMPLATES = [
     ("cms/home.html", "Space Game — Landingpage"),
     ("cms/default.html", "Standard"),
-    ("cms/fullwidth.html", "Full width"),
     ("cms/download.html", "Space Game — Download"),
     ("cms/faq.html", "Space Game — System & FAQ"),
     ("cms/logbook.html", "Space Game — Logbook"),
@@ -526,9 +525,18 @@ META_USE_SITES = True  # Stories builds image metadata without passing a request
 META_SITE_PROTOCOL = env("META_SITE_PROTOCOL", default="https")
 CMS_PAGE_CACHE = False  # Consent and account controls depend on the visitor.
 CMS_PLACEHOLDER_CONF = {
-    "hero": {"limits": {"SpaceGameHeroPlugin": 1}},
+    # The hero runs full width under the header, so it only goes into the hero
+    # slot every template has. Everywhere else it is excluded.
+    None: {"excluded_plugins": ["SpaceGameHeroPlugin"]},
+    "hero": {
+        "name": "Hero",
+        "plugins": ["SpaceGameHeroPlugin"],
+        "excluded_plugins": [],
+        "limits": {"SpaceGameHeroPlugin": 1},
+    },
     "contributor_hero": {
         "plugins": ["SpaceGameHeroPlugin", "TextLinkPlugin"],
+        "excluded_plugins": [],
         "limits": {"SpaceGameHeroPlugin": 1},
     },
     "contributors": {
