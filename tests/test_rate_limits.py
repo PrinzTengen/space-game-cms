@@ -90,7 +90,9 @@ def test_mcp_requests_are_throttled_per_ip(settings, monkeypatch):
     # otherwise the test fails whenever it runs across a window boundary.
     cache.clear()
     monkeypatch.setattr(
-        ratelimit_core, "time", SimpleNamespace(time=lambda: 1_800_000_000),
+        ratelimit_core,
+        "time",
+        SimpleNamespace(time=lambda: 1_800_000_000),
     )
     app = MCPRateLimitMiddleware(_app(200))
     assert _call(app)["status"] == HTTPStatus.OK

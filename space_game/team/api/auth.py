@@ -59,7 +59,7 @@ def is_internal(request):
     proxy. nginx and Traefik always add X-Forwarded-For, so a request from the
     internet with a forged "Host: django" header is still not internal.
     """
-    if "HTTP_X_FORWARDED_FOR" in request.META:
+    if "x-forwarded-for" in request.headers:
         return False
     host = request.get_host().rsplit(":", 1)[0].lower()
     return host in settings.TEAM_API_INTERNAL_HOSTS
