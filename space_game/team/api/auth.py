@@ -33,7 +33,11 @@ class BotKeyAuthentication(BaseAuthentication):
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer "):
             return None
-        if settings.TEAM_API_REQUIRE_HTTPS and not request.is_secure():
+        if (
+            settings.TEAM_API_REQUIRE_HTTPS
+            and not request.is_secure()
+            and not is_internal(request)
+        ):
             raise team_error("https_required")
         key = BotApiKey.authenticate(header[len("Bearer ") :].strip())
         if key is None:
@@ -45,6 +49,20 @@ class BotKeyAuthentication(BaseAuthentication):
 
     def authenticate_header(self, request):
         return 'Bearer realm="team"'
+
+
+def is_internal(request):
+    """A direct call from inside the Docker network (the bot on the same server).
+
+    Two conditions: the Host is one of TEAM_API_INTERNAL_HOSTS (e.g. "django",
+    which only resolves inside the network), and the request did not pass a
+    proxy. nginx and Traefik always add X-Forwarded-For, so a request from the
+    internet with a forged "Host: django" header is still not internal.
+    """
+    if "HTTP_X_FORWARDED_FOR" in request.META:
+        return False
+    host = request.get_host().rsplit(":", 1)[0].lower()
+    return host in settings.TEAM_API_INTERNAL_HOSTS
 
 
 class BotKeyScheme(OpenApiAuthenticationExtension):

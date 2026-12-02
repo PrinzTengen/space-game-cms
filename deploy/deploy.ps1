@@ -145,7 +145,8 @@ if (-not $adminUrl) { $adminUrl = (New-Secret 24) + "/" }
 $dj["DJANGO_SETTINGS_MODULE"] = "config.settings.production"
 $dj["DJANGO_SECRET_KEY"] = Get-OrNewSecret $dj "DJANGO_SECRET_KEY" 64
 $dj["DJANGO_ADMIN_URL"] = $adminUrl
-$dj["DJANGO_ALLOWED_HOSTS"] = "$HostName,localhost,127.0.0.1"
+# "django": the Discord bot on the same server calls the API inside the Docker network.
+$dj["DJANGO_ALLOWED_HOSTS"] = "$HostName,localhost,127.0.0.1,django"
 $dj["DJANGO_CSRF_TRUSTED_ORIGINS"] = $PublicUrl
 # Ohne Domain kein TLS -> Cookies/Redirects auf HTTP einstellen
 $dj["DJANGO_SECURE_SSL_REDIRECT"] = "False"
@@ -157,7 +158,11 @@ $dj["META_SITE_PROTOCOL"] = "http"
 $dj["MCP_BASE_URL"] = $PublicUrl
 $dj["REDIS_URL"] = "redis://redis:6379/0"
 if (-not $dj.Contains("WEB_CONCURRENCY")) { $dj["WEB_CONCURRENCY"] = "3" }
-if (-not $dj.Contains("DJANGO_ACCOUNT_ALLOW_REGISTRATION")) { $dj["DJANGO_ACCOUNT_ALLOW_REGISTRATION"] = "True" }
+# Sign-up is switched off in the code (ACCOUNT_ALLOW_REGISTRATION = False); the
+# variable was never read and only suggested that registration was open.
+if ($dj.Contains("DJANGO_ACCOUNT_ALLOW_REGISTRATION")) { $dj.Remove("DJANGO_ACCOUNT_ALLOW_REGISTRATION") }
+# The bot API needs HTTPS from outside; the internal bot is allowed by host.
+if ($dj.Contains("TEAM_API_REQUIRE_HTTPS")) { $dj.Remove("TEAM_API_REQUIRE_HTTPS") }
 if (-not $dj.Contains("SENTRY_DSN")) { $dj["SENTRY_DSN"] = "" }
 if (-not $dj.Contains("CELERY_FLOWER_USER") -or (Test-Placeholder $dj["CELERY_FLOWER_USER"])) { $dj["CELERY_FLOWER_USER"] = "flower_" + (New-Secret 8).ToLower() }
 $dj["CELERY_FLOWER_PASSWORD"] = Get-OrNewSecret $dj "CELERY_FLOWER_PASSWORD" 32

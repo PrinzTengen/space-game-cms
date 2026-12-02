@@ -644,9 +644,15 @@ TEAM_API_RATES = {
     "self_delete": env("TEAM_API_RATE_SELF_DELETE", default="10/hour"),
 }
 # The bot key travels in the Authorization header: only accept it over HTTPS.
-# Production turns this on; set TEAM_API_REQUIRE_HTTPS=false only when the
-# bot talks to the container over a private network.
+# Production turns this on. The one exception: a bot in the same Docker network
+# that calls http://django:5000 directly (see TEAM_API_INTERNAL_HOSTS).
 TEAM_API_REQUIRE_HTTPS = env.bool("TEAM_API_REQUIRE_HTTPS", default=False)
+# Hosts that only resolve inside the Docker network. A request to one of them
+# that did not pass nginx/Traefik may use plain HTTP. They must also be listed
+# in DJANGO_ALLOWED_HOSTS.
+TEAM_API_INTERNAL_HOSTS = [
+    host.lower() for host in env.list("TEAM_API_INTERNAL_HOSTS", default=["django"])
+]
 # Largest request body the bot API reads (images are at most 5 MB).
 TEAM_API_MAX_BODY = 6 * 1024 * 1024
 # Push events to the bot as signed webhooks. Off while the URL is empty; the

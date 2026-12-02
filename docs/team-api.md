@@ -269,9 +269,13 @@ Direktnachricht bei eingereicht, in Prüfung, online, abgelehnt. Env:
 
 ## Sicherheit (Stand nach dem Review)
 
-- **Nur HTTPS:** In Produktion nimmt die API den Key nur über HTTPS an
-  (`TEAM_API_REQUIRE_HTTPS`, Standard `true`). Nur wenn der Bot über ein privates
-  Netz direkt mit dem Container spricht, darf es `false` sein.
+- **Nur HTTPS oder intern:** In Produktion nimmt die API den Key nur über HTTPS
+  an (`TEAM_API_REQUIRE_HTTPS`, Standard `true`). Einzige Ausnahme: Der Bot läuft
+  im selben Docker-Netz und ruft `http://django:5000` direkt auf. Das erkennt die
+  API am Host (`TEAM_API_INTERNAL_HOSTS`, Standard `django`, muss auch in
+  `DJANGO_ALLOWED_HOSTS` stehen) und daran, dass die Anfrage keinen Proxy passiert
+  hat (kein `X-Forwarded-For`). Im IP-Betrieb sperrt nginx `/api/v1/team/` nach
+  außen komplett (404).
 - **Keys:** Neue Keys brauchen `--scopes`; am besten getrennte Keys für
   `team:self`, `team:admin` und `team:events`. Ein gesperrter Key bekommt beim
   Reaktivieren immer ein neues Geheimnis.
