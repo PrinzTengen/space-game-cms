@@ -50,7 +50,11 @@ function Write-Step([string]$msg) { Write-Host "`n==> $msg" -ForegroundColor Cya
 
 function Invoke-Native {
     param([string]$Exe, [string[]]$Arguments)
-    & $Exe @Arguments
+    # Progress and warnings on stderr (ssh, docker, Django) are no failure: in
+    # Windows PowerShell 5.1 they would throw under "Stop". Only the exit code counts.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { & $Exe @Arguments } finally { $ErrorActionPreference = $previousPreference }
     if ($LASTEXITCODE -ne 0) { throw "'$Exe $($Arguments -join ' ')' schlug fehl (Exit $LASTEXITCODE)" }
 }
 
@@ -218,7 +222,17 @@ try {
         Write-Host "   Datenbank-Dump: $sizeMb MB"
 
         # MFA-Secrets sind mit dem lokalen SECRET_KEY verschlüsselt -> auf Prod umschlüsseln
-        $localKey = (& docker exec space_game_local_django python manage.py shell -c "from django.conf import settings; print(settings.SECRET_KEY)" 2>$null | Select-Object -Last 1)
+        # Windows PowerShell 5.1 turns any stderr line of a native command into a
+        # terminating error under "Stop", even with 2>$null. Django prints a
+        # RuntimeWarning there, so silence Python warnings and relax the
+        # preference for this one call; the exit code is still checked below.
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            $localKey = (& docker exec -e PYTHONWARNINGS=ignore space_game_local_django python manage.py shell -c "from django.conf import settings; print(settings.SECRET_KEY)" 2>$null | Select-Object -Last 1)
+        } finally {
+            $ErrorActionPreference = $previousPreference
+        }
         if ($LASTEXITCODE -ne 0 -or -not $localKey) { throw "Konnte den lokalen SECRET_KEY nicht lesen (läuft space_game_local_django?)" }
         [IO.File]::WriteAllText((Join-Path $Stage "mfa_old_key"), $localKey.Trim(), $Utf8NoBom)
 
