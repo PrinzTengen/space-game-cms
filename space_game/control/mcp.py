@@ -103,6 +103,21 @@ pages_write(translate, language="de") -> plugins_write(copy, source={kind: \
 4. Cookie banner: records_read(list, "djangocms_cookie_love.cookieconsentconfig") \
 and records_write(update, "djangocms_cookie_love.cookiegroup", id, values=\
 {"inlines": {"cookie_items": [{"id": 3, "purpose": "..."}, {"name": "new", ...}]}}).
+5. Roadmap (/roadmap/, one SpaceGameRoadmapPlugin per language): \
+content_versions(draft, page, <roadmap content id>) -> plugins_read(list) \
+shows the tree. Children: SpaceGameRoadmapCrewPlugin (crew card with \
+SpaceGameCrewPlugin children: name, task, color), SpaceGameRoadmapTilePlugin \
+(eyebrow, title, text, url, color, icon crew|board|git, funnel_from_crew, \
+funnel_to_step=<step anchor>), SpaceGameRoadmapStepPlugin (phase, title, \
+items one per line, state ""|now|done, color, anchor, more_text, more_url; \
+numbered by position) and SpaceGameRoadmapInfoPlugin (title, text). Colours \
+come from a fixed palette (plugins_read schema lists the choices). Change one \
+step with plugins_write(update, plugin_id, values={"items": "a\\nb"}), add \
+one with action="add" and parent_id=<roadmap plugin>, reorder with \
+action="move". Do the same in the other language, then publish both.
+6. Crews on the contributor page: SpaceGameCrewListPlugin with \
+SpaceGameCrewPlugin children (same name/task/color as on the roadmap); team \
+sections (records "team.section") carry the same colour in "color".
 """
 )
 
@@ -818,6 +833,20 @@ def create_server():
             "(pages, community, legal) and their TextLinkPlugin links with "
             "plugins_write(kind='alias', slot='footer'), preview with "
             "content_preview(kind='alias'), then ask before publishing."
+        )
+
+    @server.prompt(title="Update the roadmap")
+    def edit_roadmap(change: str) -> str:
+        """Change steps, tiles, crews or info cards on /roadmap/ in EN and DE."""
+        return (
+            f"Update the Space Game roadmap: {change}\n"
+            "Read recipe 5 in the cms://guide resource. Find the roadmap page in "
+            "site_overview, create drafts for EN and DE, inspect the "
+            "SpaceGameRoadmapPlugin tree with plugins_read(action='list'), change "
+            "only the affected children with plugins_write (update/add/move/"
+            "delete), keep both languages in step (same order, colours and "
+            "states), update the footnote date, preview with content_preview, "
+            "then show me a summary and ask before publishing."
         )
 
     @server.prompt(title="Write a story")

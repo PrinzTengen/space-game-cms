@@ -213,7 +213,7 @@ class SectionRoleInline(admin.TabularInline):
 
 @admin.register(Section)
 class SectionAdmin(admin.ModelAdmin):
-    list_display = ["__str__", "key", "order", "layout", "visible", "members"]
+    list_display = ["__str__", "key", "order", "layout", "color", "visible", "members"]
     list_editable = ["order", "visible"]
     list_filter = ["visible", "layout"]
     search_fields = ["key", "title_de", "title_en"]

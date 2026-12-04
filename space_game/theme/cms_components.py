@@ -4,6 +4,7 @@ from cms.models import PageContent
 from cms.utils.plugins import get_plugins
 from django import forms
 from django.contrib.admin.widgets import AdminTextareaWidget
+from django.core.validators import RegexValidator
 from django.db.models import ManyToOneRel
 from django.utils.translation import gettext_lazy as _
 from djangocms_frontend.component_base import CMSFrontendComponent
@@ -18,6 +19,8 @@ from space_game.theme.design import language
 from space_game.theme.downloads import LAUNCHER_PLATFORMS
 from space_game.theme.downloads import launcher_file
 from space_game.theme.downloads import launcher_url
+from space_game.theme.palette import CREW_COLORS
+from space_game.theme.palette import DEFAULT_COLOR
 from space_game.theme.seo import faq_schema_entry
 
 
@@ -701,6 +704,12 @@ class SpaceGameCTA(CMSFrontendComponent):
         widget=forms.Textarea,
     )
     image = ImageFormField(label=_("Background image"), required=False)
+    anchor = forms.SlugField(
+        label=_("Anchor"),
+        required=False,
+        max_length=50,
+        help_text=_('Jump target without "#", e.g. mitmachen for /about/#mitmachen.'),
+    )
 
 
 @components.register
@@ -806,3 +815,235 @@ class SpaceGameFooter(CMSFrontendComponent):
 
     def get_short_description(self):
         return self.config.get("tagline", "")
+
+
+# -- Roadmap and crews --------------------------------------------------------
+# The roadmap is a tree of small components so editors (and MCP clients via
+# plugins_write action="tree") change one step, tile or crew at a time.
+
+link_target = RegexValidator(
+    r"^(https://|/|#)\S*$",
+    _("Use https://…, a site path like /download/ or an anchor like #crews."),
+)
+
+
+def link_field(label, *, required=False):
+    return forms.CharField(
+        label=label,
+        required=required,
+        max_length=500,
+        validators=[link_target],
+        help_text=_("https://…, /path/ or #anchor."),
+    )
+
+
+def color_field(label=None, initial=DEFAULT_COLOR):
+    return forms.ChoiceField(
+        label=label or _("Colour"),
+        choices=CREW_COLORS,
+        initial=initial,
+        required=False,
+    )
+
+
+@components.register
+class SpaceGameRoadmap(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Roadmap")
+        module = "Space Game"
+        render_template = "theme/components/roadmap.html"
+        allow_children = True
+        child_classes = [
+            "SpaceGameRoadmapCrewPlugin",
+            "SpaceGameRoadmapTilePlugin",
+            "SpaceGameRoadmapStepPlugin",
+            "SpaceGameRoadmapInfoPlugin",
+        ]
+        default_config = {
+            "overview_label": "At a glance",
+            "steps_label": "The course in eight steps",
+        }
+
+    overview_label = forms.CharField(
+        label=_("Label above crew and tiles"),
+        required=False,
+        max_length=120,
+    )
+    steps_label = forms.CharField(
+        label=_("Label above the steps"),
+        required=False,
+        max_length=120,
+    )
+    band_image = ImageFormField(
+        label=_("Image between steps and info cards"),
+        required=False,
+    )
+    band_alt = forms.CharField(
+        label=_("Image description"),
+        required=False,
+        max_length=250,
+    )
+    footnote = forms.CharField(
+        label=_("Footnote"),
+        required=False,
+        max_length=400,
+        help_text=_("E.g. “Work in progress, may change. As of …”"),
+    )
+    footnote_link_text = forms.CharField(
+        label=_("Footnote link text"),
+        required=False,
+        max_length=100,
+    )
+    footnote_url = link_field(_("Footnote link"))
+
+
+@components.register
+class SpaceGameRoadmapCrew(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Roadmap Crew Card")
+        module = "Space Game"
+        render_template = "theme/components/roadmap_crew.html"
+        allow_children = True
+        child_classes = ["SpaceGameCrewPlugin"]
+        require_parent = True
+        parent_classes = ["SpaceGameRoadmapPlugin"]
+
+    title = forms.CharField(label=_("Heading"), max_length=120)
+    text = forms.CharField(label=_("Text"), required=False, widget=forms.Textarea)
+    color = color_field(_("Accent colour"), initial="#62f568")
+
+
+@components.register
+class SpaceGameRoadmapTile(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Roadmap Tile")
+        module = "Space Game"
+        render_template = "theme/components/roadmap_tile.html"
+        allow_children = False
+        require_parent = True
+        parent_classes = ["SpaceGameRoadmapPlugin"]
+
+    eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=120)
+    title = forms.CharField(label=_("Heading"), max_length=120)
+    text = forms.CharField(label=_("Text"), required=False, widget=forms.Textarea)
+    url = link_field(_("Link"), required=True)
+    color = color_field()
+    icon = forms.ChoiceField(
+        label=_("Icon"),
+        required=False,
+        choices=[
+            ("", _("None")),
+            ("crew", _("Crew")),
+            ("board", _("Board")),
+            ("git", _("Git")),
+        ],
+    )
+    funnel_from_crew = forms.BooleanField(
+        label=_("Connect to the crew card above"),
+        required=False,
+        help_text=_("Draws a dashed funnel from the crew card down to this tile."),
+    )
+    funnel_to_step = forms.SlugField(
+        label=_("Connect to step"),
+        required=False,
+        max_length=50,
+        help_text=_("Anchor of a step below; draws a funnel from this tile to it."),
+    )
+
+
+@components.register
+class SpaceGameRoadmapStep(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Roadmap Step")
+        module = "Space Game"
+        render_template = "theme/components/roadmap_step.html"
+        allow_children = False
+        require_parent = True
+        parent_classes = ["SpaceGameRoadmapPlugin"]
+
+    phase = forms.CharField(
+        label=_("Phase"),
+        max_length=120,
+        help_text=_("Small label above the heading, e.g. “Now” or “Version 1.0”."),
+    )
+    title = forms.CharField(label=_("Heading"), max_length=120)
+    items = forms.CharField(
+        label=_("Points"),
+        required=False,
+        widget=forms.Textarea,
+        help_text=_("One point per line."),
+    )
+    state = forms.ChoiceField(
+        label=_("State"),
+        required=False,
+        choices=[
+            ("", _("Planned")),
+            ("now", _("In progress (framed)")),
+            ("done", _("Done")),
+        ],
+    )
+    color = color_field()
+    anchor = forms.SlugField(
+        label=_("Anchor"),
+        required=False,
+        max_length=50,
+        help_text=_("Optional jump target; tiles can connect to it."),
+    )
+    more_text = forms.CharField(label=_("Link text"), required=False, max_length=150)
+    more_url = link_field(_("Link"))
+
+    def get_short_description(self):
+        return f"{self.config.get('phase', '')} · {self.config.get('title', '')}"
+
+
+@components.register
+class SpaceGameRoadmapInfo(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Roadmap Info Card")
+        module = "Space Game"
+        render_template = "theme/components/roadmap_info.html"
+        allow_children = False
+        require_parent = True
+        parent_classes = ["SpaceGameRoadmapPlugin"]
+
+    title = forms.CharField(label=_("Heading"), max_length=120)
+    text = forms.CharField(label=_("Text"), widget=forms.Textarea)
+
+
+@components.register
+class SpaceGameCrewList(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Crew List")
+        module = "Space Game"
+        render_template = "theme/components/crew_list.html"
+        allow_children = True
+        child_classes = ["SpaceGameCrewPlugin"]
+        default_config = {"anchor": "crews"}
+
+    eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=120)
+    title = forms.CharField(label=_("Heading"), max_length=200)
+    intro = forms.CharField(label=_("Intro"), required=False, widget=forms.Textarea)
+    anchor = forms.SlugField(
+        label=_("Anchor"),
+        required=False,
+        max_length=50,
+        help_text=_('Jump target without "#", e.g. crews.'),
+    )
+
+
+@components.register
+class SpaceGameCrew(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Crew")
+        module = "Space Game"
+        render_template = "theme/components/crew.html"
+        allow_children = False
+        require_parent = True
+        parent_classes = ["SpaceGameCrewListPlugin", "SpaceGameRoadmapCrewPlugin"]
+
+    name = forms.CharField(label=_("Name"), max_length=80)
+    task = forms.CharField(label=_("Task"), required=False, max_length=150)
+    color = color_field()
+
+    def get_short_description(self):
+        return self.config.get("name", "")

@@ -701,3 +701,83 @@
     refreshFrame = requestAnimationFrame(initializeGalleries);
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+// Roadmap: dashed funnels from the crew card to its tile and from a tile to the
+// step it points at (data-rm-from-crew, data-rm-to-step). Taken over from the
+// roadmap on test.spacegame.monkey.cab; positions come from the real boxes and
+// are redrawn on every resize. A funnel only shows when the two boxes sit
+// directly above each other (8–280 px apart).
+(() => {
+  const SVG = "http://www.w3.org/2000/svg";
+  const CUT = 16;
+  const observed = new WeakSet();
+
+  function funnel(svg, box, color, top, bottom, topCut, bottomCut) {
+    const gap = bottom.top - top.bottom;
+    if (gap < 8 || gap > 280) return;
+    const y1 = top.bottom - box.top;
+    const y2 = bottom.top - box.top;
+    const a1 = top.left - box.left + topCut[0];
+    const b1 = top.right - box.left - topCut[1];
+    const a2 = bottom.left - box.left + bottomCut[0];
+    const b2 = bottom.right - box.left - bottomCut[1];
+    const group = document.createElementNS(SVG, "g");
+    group.setAttribute("class", "an");
+    group.style.setProperty("--c", color);
+    const area = document.createElementNS(SVG, "polygon");
+    area.setAttribute("class", "rm-tr-flaeche");
+    area.setAttribute("points", `${a1},${y1} ${b1},${y1} ${b2},${y2} ${a2},${y2}`);
+    group.append(area);
+    [[a1, a2], [b1, b2]].forEach(([x1, x2]) => {
+      const edge = document.createElementNS(SVG, "line");
+      edge.setAttribute("class", "rm-tr-kante");
+      Object.entries({x1, y1, x2, y2}).forEach(([key, value]) => edge.setAttribute(key, value));
+      group.append(edge);
+    });
+    svg.append(group);
+  }
+
+  function draw(roadmap) {
+    const svg = roadmap.querySelector("[data-rm-funnels]");
+    if (!svg) return;
+    svg.replaceChildren();
+    const box = roadmap.getBoundingClientRect();
+    const crew = roadmap.querySelector("[data-rm-crew]");
+    roadmap.querySelectorAll(".rm-tile").forEach((tile) => {
+      const color = getComputedStyle(tile).getPropertyValue("--c").trim();
+      if (crew && tile.hasAttribute("data-rm-from-crew")) {
+        funnel(svg, box, color, crew.getBoundingClientRect(), tile.getBoundingClientRect(), [0, 0], [0, CUT]);
+      }
+      const target = tile.dataset.rmToStep
+        && roadmap.querySelector(`[data-rm-step="${CSS.escape(tile.dataset.rmToStep)}"]`);
+      if (target) {
+        funnel(svg, box, color, tile.getBoundingClientRect(), target.getBoundingClientRect(), [CUT, 0], [0, CUT]);
+      }
+    });
+  }
+
+  function initializeRoadmaps() {
+    document.querySelectorAll("[data-roadmap]").forEach((roadmap) => {
+      draw(roadmap);
+      if (observed.has(roadmap)) return;
+      observed.add(roadmap);
+      if (window.ResizeObserver) new ResizeObserver(() => draw(roadmap)).observe(roadmap);
+      window.addEventListener("resize", () => draw(roadmap));
+      document.fonts?.ready.then(() => draw(roadmap));
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeRoadmaps, { once: true });
+  } else {
+    initializeRoadmaps();
+  }
+  window.addEventListener("load", initializeRoadmaps);
+  let frame;
+  new MutationObserver((records) => {
+    // Our own funnel redraws touch only the SVG; ignore them to avoid a loop.
+    if (records.every((record) => record.target.closest?.("[data-rm-funnels]"))) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(initializeRoadmaps);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();

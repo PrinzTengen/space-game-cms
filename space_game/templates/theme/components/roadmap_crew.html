@@ -1,0 +1,13 @@
+{% load cms_tags design_tags %}
+<div class="rm-card rm-crew rm-crew-top"
+     id="rm-crew-{{ instance.pk }}"
+     data-rm-crew
+     style="border-left-color: {{ instance.color|safe_color }}">
+  <h3>{{ instance.title }}</h3>
+  {% if instance.text %}<p>{{ instance.text }}</p>{% endif %}
+  {% if instance.child_plugin_instances %}
+    <ul class="rm-teams">
+      {% for plugin in instance.child_plugin_instances %}{% render_plugin plugin %}{% endfor %}
+    </ul>
+  {% endif %}
+</div>

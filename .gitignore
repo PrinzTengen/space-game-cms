@@ -279,3 +279,4 @@ space_game/media/
 /.mcp_uploads/
 .envs/*
 !.envs/.local/
+.env.prod

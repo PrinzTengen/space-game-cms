@@ -9,6 +9,7 @@ from django.utils.html import strip_tags
 from taggit.models import Tag
 
 from space_game.theme.design import published_posts
+from space_game.theme.palette import safe_color
 
 register = template.Library()
 
@@ -105,3 +106,28 @@ def next_post(content):
         if item.pk == content.pk and len(posts) > 1:
             return posts[(index + 1) % len(posts)]
     return None
+
+
+@register.filter(name="safe_color")
+def safe_color_filter(value):
+    """A palette colour for inline CSS; anything else falls back to the default."""
+    return safe_color(value)
+
+
+ROADMAP_PARTS = {
+    "SpaceGameRoadmapCrewPlugin": "crew",
+    "SpaceGameRoadmapTilePlugin": "tiles",
+    "SpaceGameRoadmapStepPlugin": "steps",
+    "SpaceGameRoadmapInfoPlugin": "info",
+}
+
+
+@register.simple_tag
+def roadmap_children(instance):
+    """Children of a roadmap grouped by type, each group in structure order."""
+    parts = {name: [] for name in ROADMAP_PARTS.values()}
+    for plugin in instance.child_plugin_instances or []:
+        part = ROADMAP_PARTS.get(plugin.plugin_type)
+        if part:
+            parts[part].append(plugin)
+    return parts

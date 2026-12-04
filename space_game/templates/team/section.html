@@ -1,6 +1,8 @@
+{% load design_tags %}
 <section class="space-section container sg-contributors sg-team-section sg-team-{{ entry.layout }}"
          id="team-{{ entry.key }}"
-         aria-labelledby="team-{{ entry.key }}-title">
+         aria-labelledby="team-{{ entry.key }}-title"
+         {% if entry.color %}style="--sg-crew-color: {{ entry.color|safe_color }}"{% endif %}>
   <h2 class="section-heading" id="team-{{ entry.key }}-title">{{ entry.title }}</h2>
   {% if entry.intro %}<p class="sg-team-intro">{{ entry.intro }}</p>{% endif %}
   {% for group in entry.groups %}
