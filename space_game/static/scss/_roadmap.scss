@@ -51,6 +51,7 @@
 .sg-roadmap .rm-ic { fill: none; stroke: var(--c); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .sg-roadmap .rm-ic-f { fill: var(--c); }
 .sg-roadmap .rm-ic-dim { fill: none; stroke: var(--dim); stroke-width: 2.2; stroke-linecap: round; }
+.sg-roadmap .rm-ic-dim-f { fill: var(--dim); }
 
 /* Crew-Karte oben, darunter Platz für den Trichter zur Crew-Kachel */
 .sg-roadmap .rm-card.rm-crew.rm-crew-top { margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem); border-left-color: #62f568; }

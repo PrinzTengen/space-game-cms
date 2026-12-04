@@ -1,8 +1,11 @@
 {% load design_tags %}
+
+{# djlint:off H021 #}{# the colour is picked in the CMS, so it can only be set inline #}
 <section class="space-section container sg-contributors sg-team-section sg-team-{{ entry.layout }}"
          id="team-{{ entry.key }}"
          aria-labelledby="team-{{ entry.key }}-title"
          {% if entry.color %}style="--sg-crew-color: {{ entry.color|safe_color }}"{% endif %}>
+  {# djlint:on #}
   <h2 class="section-heading" id="team-{{ entry.key }}-title">{{ entry.title }}</h2>
   {% if entry.intro %}<p class="sg-team-intro">{{ entry.intro }}</p>{% endif %}
   {% for group in entry.groups %}

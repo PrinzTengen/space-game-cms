@@ -1,4 +1,5 @@
 {% load cms_tags design_tags %}
+
 {% comment %}
   Children are grouped by type, so editors may add them in any order:
   crew card, tiles, steps (numbered by position), the image band, info cards.
@@ -7,20 +8,31 @@
 {% roadmap_children instance as parts %}
 <section class="space-section container">
   <div class="sg-roadmap" data-roadmap>
-    <svg class="rm-trichter" aria-hidden="true" focusable="false" data-rm-funnels></svg>
+    <svg class="rm-trichter"
+         aria-hidden="true"
+         focusable="false"
+         data-rm-funnels>
+    </svg>
     {% if parts.crew or parts.tiles %}
       {% if instance.overview_label %}<p class="rm-label rm-section-label">{{ instance.overview_label }}</p>{% endif %}
-      {% for plugin in parts.crew %}{% render_plugin plugin %}{% endfor %}
+      {% for plugin in parts.crew %}
+        {% render_plugin plugin %}
+      {% endfor %}
       {% if parts.tiles %}
         <ul class="rm-hub">
-          {% for plugin in parts.tiles %}<li>{% render_plugin plugin %}</li>{% endfor %}
+          {% for plugin in parts.tiles %}
+            <li>{% render_plugin plugin %}</li>
+          {% endfor %}
         </ul>
       {% endif %}
     {% endif %}
     {% if parts.steps %}
       {% if instance.steps_label %}<p class="rm-label rm-section-label">{{ instance.steps_label }}</p>{% endif %}
-      <ol class="rm-road" aria-label="{{ instance.steps_label|default:'Roadmap' }}">
-        {% for plugin in parts.steps %}{% render_plugin plugin %}{% endfor %}
+      <ol class="rm-road"
+          aria-label="{{ instance.steps_label|default:'Roadmap' }}">
+        {% for plugin in parts.steps %}
+          {% render_plugin plugin %}
+        {% endfor %}
       </ol>
     {% endif %}
     {% if instance.band_image %}
@@ -34,14 +46,17 @@
     {% endif %}
     {% if parts.info %}
       <section class="rm-info" aria-label="Info">
-        {% for plugin in parts.info %}{% render_plugin plugin %}{% endfor %}
+        {% for plugin in parts.info %}
+          {% render_plugin plugin %}
+        {% endfor %}
       </section>
     {% endif %}
     {% if instance.footnote %}
       <p class="rm-stand">
         {{ instance.footnote }}
         {% if instance.footnote_url and instance.footnote_link_text %}
-          <a href="{{ instance.footnote_url }}" {% if instance.footnote_url|slice:":8" == "https://" %}rel="noopener"{% endif %}>{{ instance.footnote_link_text }}</a>
+          <a href="{{ instance.footnote_url }}"
+             {% if instance.footnote_url|slice:":8" == "https://" %}rel="noopener"{% endif %}>{{ instance.footnote_link_text }}</a>
         {% endif %}
       </p>
     {% endif %}

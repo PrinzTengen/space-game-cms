@@ -1,10 +1,13 @@
 {% load cms_tags %}
+
 <section class="space-section container sg-roadmap sg-crew-list"
          {% if instance.anchor %}id="{{ instance.anchor }}"{% endif %}>
   {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
   <h2 class="section-heading mb-3">{{ instance.title }}</h2>
   {% if instance.intro %}<p class="sg-lead mb-4">{{ instance.intro }}</p>{% endif %}
   <ul class="rm-teams">
-    {% for plugin in instance.child_plugin_instances %}{% render_plugin plugin %}{% endfor %}
+    {% for plugin in instance.child_plugin_instances %}
+      {% render_plugin plugin %}
+    {% endfor %}
   </ul>
 </section>

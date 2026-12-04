@@ -1,5 +1,6 @@
 """Roadmap and crew list components, CTA anchors and crew colours."""
 
+import re
 from http import HTTPStatus
 
 import pytest
@@ -111,7 +112,11 @@ def test_roadmap_renders_grouped_children_with_funnels(site_user, client):
     assert "rm-step rm-now" in html
     assert html.count("<li>Bookmarks</li>") == 1
     assert "<li></li>" not in html
-    assert 'href="https://test.example/board/" rel="noopener">All details →</a>' in html
+    # djLint puts each attribute on its own line, so allow any whitespace between them.
+    assert re.search(
+        r'href="https://test\.example/board/"\s+rel="noopener">All details →</a>',
+        html,
+    )
     assert "Work in progress." in html
 
 

@@ -1,16 +1,32 @@
 {% load design_tags %}
+
+{# djlint:off H021 #}{# the colour is picked in the CMS, so it can only be set inline #}
 <a class="rm-tile"
    href="{{ instance.url }}"
    style="--c: {{ instance.color|safe_color }}"
    {% if instance.url|slice:":8" == "https://" %}rel="noopener"{% endif %}
    {% if instance.funnel_from_crew %}data-rm-from-crew{% endif %}
    {% if instance.funnel_to_step %}data-rm-to-step="{{ instance.funnel_to_step }}"{% endif %}>
+  {# djlint:on #}
   {% if instance.icon == "crew" %}
-    <svg aria-hidden="true" viewBox="0 0 48 48"><circle class="rm-ic" cx="24" cy="15" r="6"/><path class="rm-ic" d="M13 38 C13 29 18 25 24 25 C30 25 35 29 35 38"/><circle class="rm-ic" cx="9" cy="19" r="4.5"/><path class="rm-ic" d="M2 36 C2 30 5 27 9 27"/><circle class="rm-ic" cx="39" cy="19" r="4.5"/><path class="rm-ic" d="M46 36 C46 30 43 27 39 27"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 48 48">
+      <circle class="rm-ic" cx="24" cy="15" r="6" />
+      <path class="rm-ic" d="M13 38 C13 29 18 25 24 25 C30 25 35 29 35 38" />
+      <circle class="rm-ic" cx="9" cy="19" r="4.5" />
+      <path class="rm-ic" d="M2 36 C2 30 5 27 9 27" />
+      <circle class="rm-ic" cx="39" cy="19" r="4.5" />
+      <path class="rm-ic" d="M46 36 C46 30 43 27 39 27" />
+    </svg>
   {% elif instance.icon == "board" %}
-    <svg aria-hidden="true" viewBox="0 0 48 48"><rect class="rm-ic" height="34" rx="2" width="11" x="4" y="7"/><rect class="rm-ic" height="34" rx="2" width="11" x="18.5" y="7"/><rect class="rm-ic" height="34" rx="2" width="11" x="33" y="7"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="6.5" y="11"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="6.5" y="20"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="21" y="11"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="11"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="20"/><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="29"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 48 48">
+      <rect class="rm-ic" height="34" rx="2" width="11" x="4" y="7" /><rect class="rm-ic" height="34" rx="2" width="11" x="18.5" y="7" /><rect class="rm-ic" height="34" rx="2" width="11" x="33" y="7" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="6.5" y="11" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="6.5" y="20" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="21" y="11" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="11" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="20" /><rect class="rm-ic-f" height="6" rx="1" width="6" x="35.5" y="29" />
+    </svg>
   {% elif instance.icon == "git" %}
-    <svg aria-hidden="true" viewBox="0 0 48 48"><path class="rm-ic-dim" d="M3 14 H45"/><path class="rm-ic" d="M14 14 C21 14 21 34 28 34 H45"/><circle class="rm-ic-f" cx="31" cy="34" r="4.5"/><circle class="rm-ic-f" cx="41" cy="34" r="4.5"/><circle cx="8" cy="14" r="4" style="fill: var(--dim)"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 48 48">
+      <path class="rm-ic-dim" d="M3 14 H45" />
+      <path class="rm-ic" d="M14 14 C21 14 21 34 28 34 H45" />
+      <circle class="rm-ic-f" cx="31" cy="34" r="4.5" /><circle class="rm-ic-f" cx="41" cy="34" r="4.5" /><circle class="rm-ic-dim-f" cx="8" cy="14" r="4" />
+    </svg>
   {% else %}
     <span class="rm-noicon" aria-hidden="true"></span>
   {% endif %}
