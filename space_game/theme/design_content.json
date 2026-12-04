@@ -769,6 +769,10 @@
       [
         "Wo melde ich Fehler?",
         "In unserem Discord. Eure Bug-Reports kommen bei uns gerade zuerst dran."
+      ],
+      [
+        "Wo finde ich das Streamer-Kit?",
+        "Im Logbuch unter „Presse“. Dort findest du das Kit zum Herunterladen."
       ]
     ],
     "en": [
@@ -791,6 +795,10 @@
       [
         "Where do I report bugs?",
         "On our Discord. Right now, your bug reports come first."
+      ],
+      [
+        "Where can I find the streamer kit?",
+        "In the logbook under \"Press\". You can download the kit there."
       ]
     ]
   },

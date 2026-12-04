@@ -59,7 +59,7 @@ def test_support_page_uses_bilingual_plugin_content(faq_site, client, lang):
         for p in placeholder.get_plugins()
     }
     assert kinds == set(FAQ_PLUGIN_TYPES)
-    assert len(plugins(content, "faq")) == 6  # noqa: PLR2004
+    assert len(plugins(content, "faq")) == 7  # noqa: PLR2004
     assert len(plugins(content, "system_requirements")) == 7  # noqa: PLR2004
     client.post(reverse("set_language"), {"language": lang, "next": "/faq/"})
     response = client.get("/faq/")
@@ -156,7 +156,7 @@ def test_native_forms_edit_every_support_module_and_expand_questions(faq_site, c
     assert item.get_short_description() == item.config["question"]
     response = client.get(get_object_edit_url(draft.content))
     assert response.status_code == HTTPStatus.OK
-    assert response.content.count(b" open>") == 5  # noqa: PLR2004
+    assert response.content.count(b" open>") == 6  # noqa: PLR2004
     assert b'name="space-game-faq-' not in response.content
 
 
@@ -223,7 +223,7 @@ def test_legacy_conversion_protects_edited_drafts(faq_site, edited):
     else:
         call_command("install_faq_plugins", username=faq_site.username)
         assert Version.objects.get(pk=draft.pk).state == "published"
-        assert len(plugins(support(), "faq")) == 6  # noqa: PLR2004
+        assert len(plugins(support(), "faq")) == 7  # noqa: PLR2004
 
 
 def test_legacy_conversion_preserves_extra_page_content(faq_site, client):
@@ -290,3 +290,31 @@ def test_edit_mode_has_no_faq_schema(faq_site, client):
     response = client.get(get_object_edit_url(draft.content))
     assert response.status_code == HTTPStatus.OK
     assert faq_schemas(response) == []
+
+
+def test_faq_answer_can_carry_download_links(faq_site, client):
+    """The streamer-kit question links straight to the download."""
+    draft = Version.objects.get_for_content(support()).copy(faq_site)
+    placeholder = draft.content.get_placeholders().get(slot="faq")
+    item = next(
+        p
+        for p in placeholder.get_plugins()
+        if p.plugin_type == "SpaceGameFAQItemPlugin"
+        and "streamer kit" in p.get_plugin_instance()[0].config["question"]
+    )
+    add_plugin(
+        placeholder,
+        "TextLinkPlugin",
+        "en",
+        target=item,
+        config={
+            "name": "Download streamer kit",
+            "link": {"external_link": "https://example.com/streamer-kit.zip"},
+        },
+    )
+    draft.publish(faq_site)
+    client.post(reverse("set_language"), {"language": "en", "next": "/faq/"})
+    response = client.get("/faq/")
+    assert response.status_code == HTTPStatus.OK
+    assert b"https://example.com/streamer-kit.zip" in response.content
+    assert b"Download streamer kit" in response.content

@@ -6,6 +6,7 @@ from math import ceil
 from cms.toolbar.utils import get_toolbar_from_request
 from django import template
 from django.utils.html import strip_tags
+from taggit.models import Tag
 
 from space_game.theme.design import published_posts
 
@@ -63,12 +64,18 @@ def post_filter_slugs(content):
 
 @register.simple_tag
 def post_filter_tags(posts):
-    """Tags used by the listed posts, apart from the built-in news/devlog filters."""
-    tags = {}
+    """Every story tag, apart from the built-in news/devlog filters.
+
+    A tag gets its button even while no published post carries it, so links
+    such as the press page (``?type=presse``) always land on their filter.
+    Stories are the only tagged model, so the taggit table holds just their tags.
+    """
+    tags = {tag.slug: tag.name for tag in Tag.objects.all()}
     for content in posts:
         for tag in content.post.tags.all():
-            if tag.slug not in {"news", "devlog"}:
-                tags.setdefault(tag.slug, tag.name)
+            tags.setdefault(tag.slug, tag.name)
+    for builtin in ("news", "devlog"):
+        tags.pop(builtin, None)
     return sorted(tags.items(), key=lambda item: item[1].casefold())
 
 

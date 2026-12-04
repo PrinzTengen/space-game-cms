@@ -72,7 +72,9 @@ class SpaceGameFAQItem(CMSFrontendComponent):
         name = _("Space Game FAQ Item")
         module = "Space Game"
         render_template = "theme/components/faq_item.html"
-        allow_children = False
+        # Links under the answer, e.g. "Download the streamer kit".
+        allow_children = True
+        child_classes = ["TextLinkPlugin"]
         require_parent = True
         parent_classes = ["SpaceGameFAQPlugin"]
 

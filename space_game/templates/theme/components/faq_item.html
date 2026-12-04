@@ -1,4 +1,4 @@
-{% load sekizai_tags %}
+{% load cms_tags sekizai_tags %}
 
 {% if faq_schema_entry and not request.toolbar.edit_mode_active %}
   {% addtoblock "faq_schema" %}{{ faq_schema_entry }}{% endaddtoblock %}
@@ -9,5 +9,14 @@
     <span>{{ instance.question }}</span>
     <span class="sg-faq-sign" aria-hidden="true"></span>
   </summary>
-  <div>{{ instance.answer|linebreaks }}</div>
+  <div>
+    {{ instance.answer|linebreaks }}
+    {% if instance.child_plugin_instances %}
+      <div class="sg-component-buttons">
+        {% for plugin in instance.child_plugin_instances %}
+          {% render_plugin plugin %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
 </details>
