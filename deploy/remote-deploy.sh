@@ -111,6 +111,13 @@ if [ -n "$SITE_DOMAIN" ]; then
     "from django.contrib.sites.models import Site; Site.objects.update_or_create(id=1, defaults={'domain': '$SITE_DOMAIN', 'name': 'Space Game'})"
 fi
 
+if [ -f "$STAGE_DIR/db.dump" ]; then
+  # Redis outlives the database swap: cached menus and pages would still show
+  # the old content (seen on 04.12.2026 with the English menu).
+  step "Leere den Cache nach dem Datenbank-Import"
+  "${COMPOSE[@]}" run --rm django python manage.py shell -c     "from menus.menu_pool import menu_pool; menu_pool.clear(all=True); from django.core.cache import cache; cache.clear()"
+fi
+
 step "Starte alle Dienste"
 "${COMPOSE[@]}" up -d --remove-orphans
 # nginx gets proxy.conf as a single-file bind mount (docker-compose.ip.yml). The
