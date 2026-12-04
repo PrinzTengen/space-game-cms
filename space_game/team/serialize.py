@@ -33,6 +33,7 @@ SECTION_FIELDS = [
     "layout",
     "visible",
     "discord_role_id",
+    "color",
 ]
 ROLE_FIELDS = ["key", "label_de", "label_en", "order", "discord_role_id"]
 

@@ -58,6 +58,7 @@ def team_sections(page, language):
                 "title": section.text("title", language),
                 "intro": section.text("intro", language),
                 "layout": section.layout,
+                "color": section.color,
                 # One group (e.g. only "Member") needs no heading.
                 "show_role_headings": len(filled) > 1,
                 "groups": [

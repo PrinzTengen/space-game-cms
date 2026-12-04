@@ -1,0 +1,5 @@
+{% load design_tags %}
+
+{# djlint:off H021 #}{# the colour is picked in the CMS, so it can only be set inline #}
+<li style="--t: {{ instance.color|safe_color }}"><b>{{ instance.name }}</b>{{ instance.task }}</li>
+{# djlint:on #}

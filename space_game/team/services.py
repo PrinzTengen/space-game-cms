@@ -49,6 +49,7 @@ SECTION_INPUT = {
     "layout",
     "visible",
     "discord_role_id",
+    "color",
 }
 ROLE_INPUT = {"key", "label_de", "label_en", "order", "discord_role_id"}
 PAGE_INPUT = {*PAGE_TEXT_FIELDS, "default_section", "auto_approve"}

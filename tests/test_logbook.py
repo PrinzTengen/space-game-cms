@@ -256,3 +256,24 @@ def test_logbook_filter_lists_created_tags(logbook_site, client):
     assert b'data-post-filter="patch-notes"' in response.content
     assert response.content.count(b'data-post-filter="devlog"') == 1
     assert b'data-post-tags="devlog patch-notes"' in response.content
+
+
+def test_logbook_filter_lists_tags_without_published_posts(logbook_site, client):
+    """The press page redirects to ?type=presse before any press post is live."""
+    call_command("apply_design_system", username=logbook_site.username)
+    post = Post.objects.create(
+        author=logbook_site,
+        app_config=StoriesConfig.objects.get(namespace="stories"),
+    )
+    post.tags.add("Presse")
+    PostContent.objects.with_user(logbook_site).create(
+        post=post,
+        language="en",
+        slug="press-draft",
+        title="PressDraftMarker",
+    )
+    client.post(reverse("set_language"), {"language": "en", "next": "/stories/"})
+    response = client.get("/stories/")
+    assert response.status_code == HTTPStatus.OK
+    assert b'data-post-filter="presse"' in response.content
+    assert b"PressDraftMarker" not in response.content

@@ -88,6 +88,17 @@
 // Team page (apphook): sections, role groups and the no-image icon.
 .sg-team-section + .sg-team-section { padding-top: 0; }
 .sg-team-intro { max-width: 70ch; margin: 12px 0 0; color: var(--sg-dim); }
+// Crew colour (Section.color): a square before the heading, coloured role headings.
+.sg-team-section[style*="--sg-crew-color"] > .section-heading::before {
+  content: "";
+  display: inline-block;
+  width: .45em;
+  height: .45em;
+  margin-right: .4em;
+  vertical-align: .12em;
+  background: var(--sg-crew-color);
+}
+.sg-team-section[style*="--sg-crew-color"] .sg-team-role-heading { color: var(--sg-crew-color); }
 
 .sg-team-role-heading {
   margin: clamp(24px, 4vw, 36px) 0 0;

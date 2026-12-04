@@ -1,6 +1,6 @@
 {% load static cms_tags %}
 
-<section class="space-section container">
+<section class="space-section container"{% if instance.anchor %} id="{{ instance.anchor }}"{% endif %}>
   <div class="space-callout" data-reveal>
     <img class="callout-image"
          src="{% if instance.image %}{{ instance.image.url }}{% else %}{% static 'build/design-system/cta-station.png' %}{% endif %}"

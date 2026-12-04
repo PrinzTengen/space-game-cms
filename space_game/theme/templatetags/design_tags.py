@@ -6,8 +6,10 @@ from math import ceil
 from cms.toolbar.utils import get_toolbar_from_request
 from django import template
 from django.utils.html import strip_tags
+from taggit.models import Tag
 
 from space_game.theme.design import published_posts
+from space_game.theme.palette import safe_color
 
 register = template.Library()
 
@@ -63,12 +65,18 @@ def post_filter_slugs(content):
 
 @register.simple_tag
 def post_filter_tags(posts):
-    """Tags used by the listed posts, apart from the built-in news/devlog filters."""
-    tags = {}
+    """Every story tag, apart from the built-in news/devlog filters.
+
+    A tag gets its button even while no published post carries it, so links
+    such as the press page (``?type=presse``) always land on their filter.
+    Stories are the only tagged model, so the taggit table holds just their tags.
+    """
+    tags = {tag.slug: tag.name for tag in Tag.objects.all()}
     for content in posts:
         for tag in content.post.tags.all():
-            if tag.slug not in {"news", "devlog"}:
-                tags.setdefault(tag.slug, tag.name)
+            tags.setdefault(tag.slug, tag.name)
+    for builtin in ("news", "devlog"):
+        tags.pop(builtin, None)
     return sorted(tags.items(), key=lambda item: item[1].casefold())
 
 
@@ -98,3 +106,28 @@ def next_post(content):
         if item.pk == content.pk and len(posts) > 1:
             return posts[(index + 1) % len(posts)]
     return None
+
+
+@register.filter(name="safe_color")
+def safe_color_filter(value):
+    """A palette colour for inline CSS; anything else falls back to the default."""
+    return safe_color(value)
+
+
+ROADMAP_PARTS = {
+    "SpaceGameRoadmapCrewPlugin": "crew",
+    "SpaceGameRoadmapTilePlugin": "tiles",
+    "SpaceGameRoadmapStepPlugin": "steps",
+    "SpaceGameRoadmapInfoPlugin": "info",
+}
+
+
+@register.simple_tag
+def roadmap_children(instance):
+    """Children of a roadmap grouped by type, each group in structure order."""
+    parts = {name: [] for name in ROADMAP_PARTS.values()}
+    for plugin in instance.child_plugin_instances or []:
+        part = ROADMAP_PARTS.get(plugin.plugin_type)
+        if part:
+            parts[part].append(plugin)
+    return parts

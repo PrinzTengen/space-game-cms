@@ -1,0 +1,20 @@
+{% load design_tags %}
+
+{# djlint:off H021 #}{# the colour is picked in the CMS, so it can only be set inline #}
+<li class="rm-step{% if instance.state %} rm-{{ instance.state }}{% endif %}"
+    style="--c: {{ instance.color|safe_color }}"
+    {% if instance.anchor %}id="{{ instance.anchor }}" data-rm-step="{{ instance.anchor }}"{% endif %}>
+  {# djlint:on #}
+  <div class="rm-phase">{{ instance.phase }}</div>
+  <h2>{{ instance.title }}</h2>
+  {% if instance.items %}
+    <ul>
+      {% for item in instance.items.splitlines %}{% if item.strip %}<li>{{ item.strip }}</li>{% endif %}{% endfor %}
+    </ul>
+  {% endif %}
+  {% if instance.more_url and instance.more_text %}
+    <a class="rm-more"
+       href="{{ instance.more_url }}"
+       {% if instance.more_url|slice:":8" == "https://" %}rel="noopener"{% endif %}>{{ instance.more_text }} →</a>
+  {% endif %}
+</li>

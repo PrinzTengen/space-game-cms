@@ -17,6 +17,7 @@ from django.utils.translation import get_language
 from filer.fields.image import FilerImageField
 
 from space_game.team import links
+from space_game.theme.palette import CREW_COLORS
 
 BIO_MAX = 500
 MAX_RESPONSIBILITIES = 3
@@ -129,6 +130,13 @@ class Section(models.Model):
         max_length=20,
         blank=True,
         help_text="Discord role the bot gives members of this section.",
+    )
+    color = models.CharField(
+        "Farbe / colour",
+        max_length=7,
+        blank=True,
+        choices=CREW_COLORS,
+        help_text="Crew colour from the game palette; empty shows no accent.",
     )
 
     class Meta:

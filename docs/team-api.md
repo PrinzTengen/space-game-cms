@@ -31,7 +31,7 @@ aus der CMS-Seite.
 | Model | Wichtige Felder |
 | --- | --- |
 | `TeamPage` | `hero_eyebrow_*`, `hero_title_*`, `hero_text_*`, `hero_image`, `hero_image_alt_*`, `seo_title_*`, `meta_description_*`, `empty_text_*`, `default_section`, `auto_approve` |
-| `Section` | `team_page`, `key` (Slug), `title_*`, `intro_*`, `order`, `layout` (`grid`/`featured`), `visible`, `discord_role_id` |
+| `Section` | `team_page`, `key` (Slug), `title_*`, `intro_*`, `order`, `layout` (`grid`/`featured`), `visible`, `discord_role_id`, `color` (Hex aus der Spielpalette, z. B. `#62f568`, oder leer) |
 | `SectionRole` | `section`, `key`, `label_*`, `order`, `discord_role_id` |
 | `Person` | `discord_id` (unique), `discord_name`, `display_name`, `slug`, `bio_*` (≤ 500 Zeichen, Klartext), `image`, `image_source` (`upload`/`discord`/`none`), `status` (`pending`/`active`/`hidden`/`rejected`), `tags`, `reviewed_by`, `reviewed_at` |
 | `PersonLink` | `person`, `platform`, `url`, `order`; eine Zeile pro Plattform |
