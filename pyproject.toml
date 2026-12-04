@@ -165,6 +165,17 @@ lint.ignore = [
   # Deactivated because it can make the code slow:
   # https://github.com/astral-sh/ruff/issues/7871
 ]
+# The copy module holds the site texts: typographic dashes, long sentences and
+# helpers with many text fields are intended there and in its test.
+lint.per-file-ignores."space_game/theme/content_2026_12.py" = [
+  "E501",
+  "FBT002",
+  "ISC004",
+  "PLR0913",
+  "PLR0917",
+  "RUF001",
+]
+lint.per-file-ignores."tests/test_content_2026_12.py" = [ "RUF001" ]
 lint.isort.force-single-line = true
 
 # ==== pyproject-fmt ====

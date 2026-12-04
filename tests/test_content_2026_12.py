@@ -14,6 +14,7 @@ from space_game.theme.management.commands.install_content_2026_12 import image_n
 from space_game.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+ROADMAP_STEPS = 8
 
 
 @pytest.fixture
@@ -78,7 +79,7 @@ def test_pages_show_the_new_copy(installed, client):
     roadmap = page_html(client, "/roadmap/", "de")
     assert "Der Kurs in acht Schritten" in roadmap
     assert 'id="weihnachten"' in roadmap
-    assert roadmap.count('class="rm-step') == 8
+    assert roadmap.count('class="rm-step') == ROADMAP_STEPS
 
     download = page_html(client, "/download/", "en")
     assert "Download · Mac · Intel ↓" in download
@@ -99,6 +100,10 @@ def test_press_redirects_to_the_press_filter(installed, client):
 
 
 def test_running_twice_keeps_one_set_of_plugins(installed, images, client):
-    call_command("install_content_2026_12", username=installed.username, images=str(images))
+    call_command(
+        "install_content_2026_12",
+        username=installed.username,
+        images=str(images),
+    )
     html = page_html(client, "/about/", "de")
     assert html.count("Lust, mitzubauen?") == 1

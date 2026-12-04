@@ -115,7 +115,10 @@ HOME = PageSpec(
                 [
                     node(
                         "SpaceGameCardPlugin",
-                        eyebrow=L("System 1 · Silikat-Gürtel", "System 1 · Silicate Belt"),
+                        eyebrow=L(
+                            "System 1 · Silikat-Gürtel",
+                            "System 1 · Silicate Belt",
+                        ),
                         title=L("Abbauen", "Mine"),
                         description=L(
                             "Laser an, Frachtraum auf: Im Asteroidengürtel holst du Erz "
@@ -245,7 +248,12 @@ JOIN_CTA = node(
 
 
 def text_card(eyebrow, title, description):
-    return node("SpaceGameCardPlugin", eyebrow=eyebrow, title=title, description=description)
+    return node(
+        "SpaceGameCardPlugin",
+        eyebrow=eyebrow,
+        title=title,
+        description=description,
+    )
 
 
 ABOUT = PageSpec(
@@ -528,9 +536,12 @@ def platform(key, title, description, filename, instructions, button_label):
                 "TextLinkPlugin",
                 {
                     "name": L(f"{button_label.de} ↓", f"{button_label.en} ↓"),
-                    "link": {"external_link": L(
-                        f"/launcher/{key}/?language=de", f"/launcher/{key}/?language=en"
-                    )},
+                    "link": {
+                        "external_link": L(
+                            f"/launcher/{key}/?language=de",
+                            f"/launcher/{key}/?language=en",
+                        ),
+                    },
                     "template": "default",
                     "link_type": "btn",
                     "link_context": "primary",
@@ -586,7 +597,10 @@ DOWNLOAD = PageSpec(
                     node(
                         "SpaceGameDownloadStepPlugin",
                         title=L("Plattform wählen", "Pick your platform"),
-                        description=L("Windows, Linux oder Mac", "Windows, Linux or Mac"),
+                        description=L(
+                            "Windows, Linux oder Mac",
+                            "Windows, Linux or Mac",
+                        ),
                     ),
                     node(
                         "SpaceGameDownloadStepPlugin",
@@ -643,15 +657,24 @@ DOWNLOAD = PageSpec(
                     platform(
                         "mac-arm",
                         L("Mac · Apple Silicon", "Mac · Apple Silicon"),
-                        L("Macs mit M-Chip (.zip)", "Macs with an M-series chip (.zip)"),
+                        L(
+                            "Macs mit M-Chip (.zip)",
+                            "Macs with an M-series chip (.zip)",
+                        ),
                         "SpaceGameLauncher-Mac-AppleSilicon.zip",
                         MAC_INSTALL,
-                        L("Herunterladen · Mac · Apple Silicon", "Download · Mac · Apple Silicon"),
+                        L(
+                            "Herunterladen · Mac · Apple Silicon",
+                            "Download · Mac · Apple Silicon",
+                        ),
                     ),
                     platform(
                         "mac-intel",
                         L("Mac · Intel", "Mac · Intel"),
-                        L("Macs mit Intel-Chip (.zip)", "Macs with an Intel chip (.zip)"),
+                        L(
+                            "Macs mit Intel-Chip (.zip)",
+                            "Macs with an Intel chip (.zip)",
+                        ),
                         "SpaceGameLauncher-Mac-Intel.zip",
                         MAC_INSTALL,
                         L("Herunterladen · Mac · Intel", "Download · Mac · Intel"),
@@ -690,7 +713,10 @@ DOWNLOAD = PageSpec(
                 [
                     btn(L("Systemanforderungen", "System requirements"), "/faq/"),
                     btn(
-                        L("Anleitung und Prüfsummen ↗", "Guide and checksums (German) ↗"),
+                        L(
+                            "Anleitung und Prüfsummen ↗",
+                            "Guide and checksums (German) ↗",
+                        ),
                         "https://spacegame.monkey.cab/download/",
                     ),
                 ],
@@ -805,7 +831,10 @@ FAQ = PageSpec(
                     requirement(
                         L("Internet", "Internet"),
                         L("Dauerhafte Verbindung", "Permanent connection"),
-                        L("Space Game ist ein Online-Spiel", "Space Game is an online game"),
+                        L(
+                            "Space Game ist ein Online-Spiel",
+                            "Space Game is an online game",
+                        ),
                     ),
                     requirement(
                         L("Steuerung", "Controls"),
@@ -852,7 +881,10 @@ FAQ = PageSpec(
                         initially_open=True,
                     ),
                     faq_item(
-                        L("Gibt es eine Version für macOS?", "Is there a macOS version?"),
+                        L(
+                            "Gibt es eine Version für macOS?",
+                            "Is there a macOS version?",
+                        ),
                         L(
                             "Ja, für Macs mit Apple Silicon und für Macs mit Intel-Chip. "
                             "Der Launcher ist signiert, beim ersten Start fragt dein Mac "
@@ -926,14 +958,22 @@ CREWS = (
         L("Optik", "Optics"),
         L("Effekte und Animationen", "Effects and animations"),
     ),
-    ("#cd7aff", L("Kartografie", "Cartography"), L("Systeme und Orte", "Systems and places")),
+    (
+        "#cd7aff",
+        L("Kartografie", "Cartography"),
+        L("Systeme und Orte", "Systems and places"),
+    ),
     ("#fde868", L("Navigation", "Navigators"), L("Lore und Texte", "Lore and texts")),
     (
         "#5eb5ff",
         L("Funk", "Comms"),
         L("Übersetzung und Community", "Translation and community"),
     ),
-    ("#3fc9a5", L("Klang", "Sound Deck"), L("Sound-FX und Musik", "Sound effects and music")),
+    (
+        "#3fc9a5",
+        L("Klang", "Sound Deck"),
+        L("Sound-FX und Musik", "Sound effects and music"),
+    ),
     (
         "#d6b07a",
         L("Kontor", "Quartermasters"),
@@ -942,7 +982,10 @@ CREWS = (
     (
         "#ff7eb6",
         L("Sicherheit", "Security"),
-        L("Server und Spiel von außen prüfen", "Testing the server and game from outside"),
+        L(
+            "Server und Spiel von außen prüfen",
+            "Testing the server and game from outside",
+        ),
     ),
 )
 CREW_INTRO = L(
@@ -1276,7 +1319,10 @@ ROADMAP = PageSpec(
                     ),
                 ],
                 overview_label=L("Alles auf einen Blick", "Everything at a glance"),
-                steps_label=L("Der Kurs in acht Schritten", "The course in eight steps"),
+                steps_label=L(
+                    "Der Kurs in acht Schritten",
+                    "The course in eight steps",
+                ),
                 band_image=Img("roadmap-bord-2560.webp"),
                 band_alt=L("", ""),
                 footnote=L(
@@ -1339,5 +1385,14 @@ PRESS = PageSpec(
 )
 
 # Order of the main menu (and of the page tree).
-MENU_ORDER = ("home", "about", "stories", "presse", "roadmap", "download", "faq", "contributor")
+MENU_ORDER = (
+    "home",
+    "about",
+    "stories",
+    "presse",
+    "roadmap",
+    "download",
+    "faq",
+    "contributor",
+)
 PAGES = (HOME, ABOUT, STORIES, PRESS, ROADMAP, DOWNLOAD, FAQ, CONTRIBUTORS)

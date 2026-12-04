@@ -77,7 +77,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         user = get_user_model().objects.filter(username=options["username"]).first()
         if user is None:
-            raise CommandError(f"User {options['username']!r} not found.")
+            msg = f"User {options['username']!r} not found."
+            raise CommandError(msg)
         with transaction.atomic():
             images = self.import_images(Path(options["images"]), user)
             pages = {}
@@ -98,7 +99,8 @@ class Command(BaseCommand):
             if image is None:
                 path = directory / name
                 if not path.is_file():
-                    raise CommandError(f"Image {path} is missing.")
+                    msg = f"Image {path} is missing."
+                    raise CommandError(msg)
                 with path.open("rb") as handle:
                     image = Image.objects.create(
                         owner=user,
@@ -144,7 +146,8 @@ class Command(BaseCommand):
             self.install_language(page, spec, language, user, images)
         return page
 
-    def install_language(self, page, spec, language, user, images):
+    @staticmethod
+    def page_fields(spec, language):
         fields = {
             "title": getattr(spec.title, language),
             "menu_title": getattr(spec.menu_title, language),
@@ -155,54 +158,61 @@ class Command(BaseCommand):
         if spec.redirect is not None:
             fields["redirect"] = spec.redirect
             fields["template"] = spec.template
+        return fields
 
-        published = PageContent.admin_manager.filter(
-            page=page,
-            language=language,
-            versions__state=PUBLISHED,
-        ).first()
-        draft = PageContent.admin_manager.filter(
-            page=page,
-            language=language,
-            versions__state=DRAFT,
-        ).first()
-        if not spec.placeholders and published is not None:
-            # Menu-only pages: compare with what is live. An empty menu title
-            # shows the page title, so it counts as equal.
-            def current(key):
-                value = getattr(published, key)
-                return (value or published.title) if key == "menu_title" else value
+    def skip_menu_only(self, spec, language, fields, published, draft):
+        """Pages without placeholders only get titles. Skip them when nothing
+        changes, and never publish someone else's open draft along with a menu
+        title (it may carry other changes, e.g. a new slug)."""
+        if spec.placeholders or published is None:
+            return False
 
-            if all(current(key) == value for key, value in fields.items()):
-                return
-            if draft is not None:
-                # Never publish someone else's unfinished draft along with a
-                # menu title (it may carry other changes, e.g. a new slug).
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"  {spec.key} [{language}] has an open draft, skipped",
-                    ),
-                )
-                return
+        def current(key):
+            # An empty menu title shows the page title, so it counts as equal.
+            value = getattr(published, key)
+            return (value or published.title) if key == "menu_title" else value
 
-        base = draft or published
-        if base is None:
-            draft = api.create_page_content(
-                language,
-                fields["title"],
-                page,
-                menu_title=fields["menu_title"],
-                slug=spec.slug or None,
-                page_title=fields.get("page_title"),
-                redirect=fields.get("redirect"),
-                created_by=user,
-                in_navigation=True,
-                template=spec.template,
+        if all(current(key) == value for key, value in fields.items()):
+            return True
+        if draft is not None:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  {spec.key} [{language}] has an open draft, skipped",
+                ),
             )
-            self.stdout.write(f"  {spec.key} [{language}] created")
-        elif draft is None:
-            draft = Version.objects.get_for_content(published).copy(user).content
+            return True
+        return False
 
+    def editable_draft(self, page, spec, language, fields, user):
+        """The open draft, a draft copy of the published version, or new content."""
+        versions = PageContent.admin_manager.filter(page=page, language=language)
+        published = versions.filter(versions__state=PUBLISHED).first()
+        draft = versions.filter(versions__state=DRAFT).first()
+        if self.skip_menu_only(spec, language, fields, published, draft):
+            return None
+        if draft is not None:
+            return draft
+        if published is not None:
+            return Version.objects.get_for_content(published).copy(user).content
+        self.stdout.write(f"  {spec.key} [{language}] created")
+        return api.create_page_content(
+            language,
+            fields["title"],
+            page,
+            menu_title=fields["menu_title"],
+            slug=spec.slug or None,
+            page_title=fields.get("page_title"),
+            redirect=fields.get("redirect"),
+            created_by=user,
+            in_navigation=True,
+            template=spec.template,
+        )
+
+    def install_language(self, page, spec, language, user, images):
+        fields = self.page_fields(spec, language)
+        draft = self.editable_draft(page, spec, language, fields, user)
+        if draft is None:
+            return
         for key, value in fields.items():
             setattr(draft, key, value)
         draft.save()
@@ -237,7 +247,8 @@ class Command(BaseCommand):
         for key in content.MENU_ORDER:
             page = Page.objects.get(pk=pages[key].pk)
             if previous is not None:
-                page.move_page(Page.objects.get(pk=previous.pk), position="right", user=user)
+                target = Page.objects.get(pk=previous.pk)
+                page.move_page(target, position="right", user=user)
             previous = page
 
     def rename_team_section(self):
