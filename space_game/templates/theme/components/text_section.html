@@ -1,0 +1,24 @@
+{% load cms_tags %}
+
+<section class="space-section container"
+         {% if instance.anchor %}id="{{ instance.anchor }}"{% endif %}>
+  {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
+  <h2 class="section-heading mb-5">{{ instance.title }}</h2>
+  <div class="row g-4">
+    <div class="col-12 col-lg-6">
+      <p class="mb-0">{{ instance.column_1|linebreaksbr }}</p>
+    </div>
+    {% if instance.column_2 %}
+      <div class="col-12 col-lg-6">
+        <p class="mb-0">{{ instance.column_2|linebreaksbr }}</p>
+      </div>
+    {% endif %}
+  </div>
+  {% if instance.child_plugin_instances %}
+    <div class="sg-component-buttons mt-4">
+      {% for plugin in instance.child_plugin_instances %}
+        {% render_plugin plugin %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>

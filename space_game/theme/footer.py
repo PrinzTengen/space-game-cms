@@ -23,6 +23,7 @@ NAV_PAGES = (
     ("home", "/", {"is_home": True}),
     ("about", "/about/", {"reverse_id": "about"}),
     ("blog", "/stories/", {"reverse_id": "stories"}),
+    ("roadmap", "/roadmap/", {"reverse_id": "roadmap"}),
     ("download", "/download/", {"reverse_id": "download"}),
     ("faq", "/faq/", {"reverse_id": "faq"}),
     ("contributors", "/contributor/", {"reverse_id": "contributor"}),

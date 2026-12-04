@@ -6,7 +6,8 @@
   {% if seo_title %}
     {{ seo_title }}
   {% else %}
-    {% page_attribute "page_title" %} | Space Game
+    {% page_attribute "page_title" as page_title %}
+    {% if "Space Game" in page_title %}{{ page_title }}{% else %}{{ page_title }} | Space Game{% endif %}
   {% endif %}
 {% endblock title %}
 {% block meta %}
