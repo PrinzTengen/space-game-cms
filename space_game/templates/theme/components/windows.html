@@ -1,0 +1,10 @@
+{% load cms_tags %}
+
+<section class="space-section container"
+         {% if instance.anchor %}id="{{ instance.anchor }}"{% endif %}>
+  <div class="row g-4">
+    {% for plugin in instance.child_plugin_instances %}
+      <div class="col-12 col-md-6">{% render_plugin plugin %}</div>
+    {% endfor %}
+  </div>
+</section>

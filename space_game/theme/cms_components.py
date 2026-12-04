@@ -1047,3 +1047,81 @@ class SpaceGameCrew(CMSFrontendComponent):
 
     def get_short_description(self):
         return self.config.get("name", "")
+
+
+@components.register
+class SpaceGameTextSection(CMSFrontendComponent):
+    """A section with eyebrow, heading, two text columns and optional buttons."""
+
+    class Meta:
+        name = _("Space Game Text Section")
+        module = "Space Game"
+        render_template = "theme/components/text_section.html"
+        allow_children = True
+        child_classes = ["TextLinkPlugin"]
+
+    eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=200)
+    title = forms.CharField(label=_("Heading"), max_length=250)
+    column_1 = forms.CharField(label=_("Left column"), widget=forms.Textarea)
+    column_2 = forms.CharField(
+        label=_("Right column"),
+        required=False,
+        widget=forms.Textarea,
+    )
+    anchor = forms.SlugField(
+        label=_("Anchor"),
+        required=False,
+        max_length=50,
+        help_text=_('Jump target without "#".'),
+    )
+
+    def get_short_description(self):
+        return self.config.get("title", "")
+
+
+@components.register
+class SpaceGameWindows(CMSFrontendComponent):
+    """A grid of info windows, two per row on wider screens."""
+
+    class Meta:
+        name = _("Space Game Windows")
+        module = "Space Game"
+        render_template = "theme/components/windows.html"
+        allow_children = True
+        child_classes = ["SpaceGameWindowPlugin"]
+
+    anchor = forms.SlugField(
+        label=_("Anchor"),
+        required=False,
+        max_length=50,
+        help_text=_('Jump target without "#".'),
+    )
+
+
+@components.register
+class SpaceGameWindow(CMSFrontendComponent):
+    class Meta:
+        name = _("Space Game Window")
+        module = "Space Game"
+        render_template = "theme/components/window.html"
+        allow_children = True
+        child_classes = ["TextLinkPlugin"]
+        require_parent = True
+        parent_classes = ["SpaceGameWindowsPlugin"]
+
+    title = forms.CharField(label=_("Heading"), max_length=250)
+    text = forms.CharField(
+        label=_("Text"),
+        required=False,
+        widget=forms.Textarea,
+        help_text=_("An empty line starts a new paragraph."),
+    )
+    items = forms.CharField(
+        label=_("List items"),
+        required=False,
+        widget=forms.Textarea,
+        help_text=_("One item per line."),
+    )
+
+    def get_short_description(self):
+        return self.config.get("title", "")

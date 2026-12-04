@@ -1,0 +1,20 @@
+{% load cms_tags %}
+
+<section class="sg-window sg-window-pad h-100" data-reveal>
+  <h2 class="h5 mb-3">{{ instance.title }}</h2>
+  {% if instance.text %}{{ instance.text|linebreaks }}{% endif %}
+  {% if instance.items %}
+    <ul class="sg-reasons mb-3">
+      {% for item in instance.items.splitlines %}
+        {% if item.strip %}<li>{{ item.strip }}</li>{% endif %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if instance.child_plugin_instances %}
+    <div class="sg-component-buttons">
+      {% for plugin in instance.child_plugin_instances %}
+        {% render_plugin plugin %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>

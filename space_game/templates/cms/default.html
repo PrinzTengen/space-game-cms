@@ -2,7 +2,11 @@
 
 {% load cms_tags %}
 
-{% block title %}{% page_attribute "page_title" %} | Space Game{% endblock title %}
+{% block title %}
+  {% page_attribute "page_title" as page_title %}
+  {# A title that already names the site (e.g. "Download – Space Game") stays as it is. #}
+  {% if "Space Game" in page_title %}{{ page_title }}{% else %}{{ page_title }} | Space Game{% endif %}
+{% endblock title %}
 {% block hero %}
   {% placeholder "hero" %}
 {% endblock hero %}

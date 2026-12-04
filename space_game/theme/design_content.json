@@ -10,6 +10,7 @@
         "home": "Start",
         "about": "Über uns",
         "blog": "Logbuch",
+        "roadmap": "Roadmap",
         "download": "Download",
         "faq": "System & FAQ",
         "contributors": "Mitwirkende"
@@ -213,6 +214,7 @@
         "home": "Home",
         "about": "About",
         "blog": "Logbook",
+        "roadmap": "Roadmap",
         "download": "Download",
         "faq": "System & FAQ",
         "contributors": "Contributors"
