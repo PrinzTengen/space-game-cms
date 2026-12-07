@@ -369,6 +369,31 @@ den Hero dort über das CMS hinzufügen und den Entwurf regulär veröffentliche
 Die Komponente ist in `space_game/theme/cms_components.py` definiert; ihr Template
 liegt in `space_game/templates/theme/components/hero.html`.
 
+### Event-Countdown
+
+**Space Game Countdown** zählt bis zu einem Event herunter, z. B. dem nächsten
+PvE-Event oder einem Staffelstart. Im Hero (als Unterelement von **Space Game
+Hero**) zeigt er eine Leiste oben und eine HUD-Box über der Überschrift; in
+anderen Bereichen nur die Box. Im Plugin lassen sich Eventname, Eyebrow, Link,
+Detailzeilen und diese Zeiten einstellen (deutsche Uhrzeit, Europe/Berlin):
+
+| Feld | Wirkung |
+|---|---|
+| Starts at | Bis dahin läuft der Countdown (Tage, Std, Min, Sek). |
+| Open until | Optional. Zwischen Start und dieser Zeit steht der „Open“-Text da (z. B. „Jetzt warpen“). |
+| Hide at | Optional. Danach steht der „Live“-Text da, bis der Timer zu dieser Zeit verschwindet. Ohne Wert bleibt er stehen. |
+
+Besucher in anderen Zeitzonen zählen auf denselben Moment herunter. Der
+Plugin-Cache läuft beim nächsten Phasenwechsel ab. Abgelaufene Timer sehen
+Besucher nicht mehr; im Bearbeitungsmodus bleiben sie ausgegraut sichtbar, damit
+sie sich für das nächste Event umstellen lassen. Das Event „Kampf um Luytens
+Stern“ (17.12.2026) setzt nach `migrate` ein Befehl in den Hero der Startseite
+(DE und EN, als neue veröffentlichte Version):
+
+```bash
+docker compose -f docker-compose.local.yml exec django python manage.py install_event_countdown --username DEIN_ADMIN
+```
+
 ### Kartenmodul unter dem Hero
 
 Der Platzhalter `discovery` enthält **Space Game → Space Game Cards**. Überschrift
