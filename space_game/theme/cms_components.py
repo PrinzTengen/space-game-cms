@@ -15,6 +15,7 @@ from filer.fields.file import AdminFileFormField
 from filer.fields.file import FilerFileField
 from filer.models import File
 
+from space_game.theme import countdown
 from space_game.theme.design import language
 from space_game.theme.downloads import LAUNCHER_PLATFORMS
 from space_game.theme.downloads import launcher_file
@@ -22,6 +23,8 @@ from space_game.theme.downloads import launcher_url
 from space_game.theme.palette import CREW_COLORS
 from space_game.theme.palette import DEFAULT_COLOR
 from space_game.theme.seo import faq_schema_entry
+
+COUNTDOWN_PLUGIN = "SpaceGameCountdownPlugin"
 
 
 @components.register
@@ -370,7 +373,7 @@ class SpaceGameHero(CMSFrontendComponent):
         module = "Space Game"
         render_template = "theme/components/hero.html"
         allow_children = True
-        child_classes = ["TextLinkPlugin"]
+        child_classes = ["TextLinkPlugin", COUNTDOWN_PLUGIN]
         default_config = {
             "eyebrow": "Space MMO · Free to play · Open Alpha",
             "title": "The players call the shots.",
@@ -384,6 +387,19 @@ class SpaceGameHero(CMSFrontendComponent):
             ),
             "note": "Open Alpha since 12 November 2026 · Discord is optional",
         }
+
+    class PluginMixin:
+        def render(self, context, instance, placeholder):
+            context = super().render(context, instance, placeholder)
+            # Countdowns sit above the heading, links stay in the button row.
+            children = instance.child_plugin_instances or []
+            context["hero_countdowns"] = [
+                child for child in children if child.plugin_type == COUNTDOWN_PLUGIN
+            ]
+            context["hero_links"] = [
+                child for child in children if child.plugin_type != COUNTDOWN_PLUGIN
+            ]
+            return context
 
     eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=200)
     title = forms.CharField(label=_("Heading"), max_length=250)
@@ -1125,3 +1141,148 @@ class SpaceGameWindow(CMSFrontendComponent):
 
     def get_short_description(self):
         return self.config.get("title", "")
+
+
+# -- Event countdown ----------------------------------------------------------
+
+
+@components.register
+class SpaceGameCountdown(CMSFrontendComponent):
+    """A countdown to an event, e.g. the next PvE event or a season start.
+
+    In the hero it sits above the heading and can add a bar at the top of the
+    page; elsewhere it renders the timer box only. Before the start it counts
+    down, then shows the "open" text until ``open_until`` and the "live" text
+    until ``hide_at``. From ``hide_at`` on visitors no longer see it.
+    """
+
+    class Meta:
+        name = _("Space Game Countdown")
+        module = "Space Game"
+        render_template = "theme/components/countdown.html"
+        allow_children = False
+        default_config = {
+            "eyebrow": "Event",
+            "open_label": "Open now",
+            "live_label": "Live now",
+            "show_bar": True,
+        }
+
+    class PluginMixin:
+        def render(self, context, instance, placeholder):
+            context = super().render(context, instance, placeholder)
+            schedule = countdown.Schedule.from_config(instance.config)
+            request = context.get("request")
+            toolbar = getattr(request, "toolbar", None)
+            context["countdown"] = (
+                {
+                    "schedule": schedule,
+                    "phase": schedule.phase(),
+                    "remaining": schedule.remaining(),
+                    "bar_time": countdown.bar_time(
+                        schedule.remaining(),
+                        instance.language,
+                    ),
+                    "starts_at": countdown.iso(schedule.starts_at),
+                    "open_until": countdown.iso(schedule.open_until),
+                    "hide_at": countdown.iso(schedule.hide_at),
+                    "words": countdown.words(instance.language),
+                    "details": [
+                        line.strip()
+                        for line in (instance.config.get("details") or "").splitlines()
+                        if line.strip()
+                    ],
+                    "edit_mode": bool(toolbar and toolbar.edit_mode_active),
+                }
+                if schedule
+                else None
+            )
+            return context
+
+        def get_cache_expiration(self, request, instance, placeholder):
+            # Re-render when the next phase starts, so cached pages switch on time.
+            schedule = countdown.Schedule.from_config(instance.config)
+            return schedule.seconds_until_change() if schedule else None
+
+    eyebrow = forms.CharField(
+        label=_("Eyebrow"),
+        required=False,
+        max_length=80,
+        help_text=_("Small line above the timer, e.g. PvE event."),
+    )
+    title = forms.CharField(label=_("Event name"), max_length=120)
+    link = link_field(_("Link"))
+    starts_at = countdown.LocalDateTimeField(label=_("Starts at"))
+    open_until = countdown.LocalDateTimeField(
+        label=_("Open until"),
+        required=False,
+        help_text=_(
+            "Optional. Between the start and this time the timer shows the "
+            '"open" text, e.g. while the warp gate is open. Time in Germany.',
+        ),
+    )
+    hide_at = countdown.LocalDateTimeField(
+        label=_("Hide at"),
+        required=False,
+        help_text=_(
+            "Optional. From this time on visitors no longer see the timer. "
+            "Without it the live text stays. Time in Germany.",
+        ),
+    )
+    details = forms.CharField(
+        label=_("Details"),
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=_(
+            "One line each below the clock, e.g. Thu 17 Dec · warp open "
+            "7:45-8:30 pm CET. The first line also appears in the bar.",
+        ),
+    )
+    open_label = forms.CharField(
+        label=_("Open: big text"),
+        required=False,
+        max_length=60,
+    )
+    open_text = forms.CharField(
+        label=_("Open: bar text"),
+        required=False,
+        max_length=150,
+        help_text=_("e.g. open until 8:30 pm"),
+    )
+    live_label = forms.CharField(
+        label=_("Live: big text"),
+        required=False,
+        max_length=60,
+    )
+    live_text = forms.CharField(
+        label=_("Live: bar text"),
+        required=False,
+        max_length=150,
+        help_text=_("e.g. fresh start into the Christmas update"),
+    )
+    show_bar = forms.BooleanField(
+        label=_("Bar at the top of the hero"),
+        required=False,
+        initial=True,
+        help_text=_("Only inside the Space Game Hero."),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        starts_at = countdown.parse(cleaned.get("starts_at"))
+        open_until = countdown.parse(cleaned.get("open_until"))
+        hide_at = countdown.parse(cleaned.get("hide_at"))
+        if starts_at and open_until and open_until <= starts_at:
+            self.add_error("open_until", _("Must be after the start."))
+        last = open_until or starts_at
+        if last and hide_at and hide_at < last:
+            self.add_error(
+                "hide_at",
+                _("Must not be before the start or the end of the open phase."),
+            )
+        return cleaned
+
+    def get_short_description(self):
+        title = self.config.get("title", "")
+        start = (self.config.get("starts_at") or "").replace("T", " ")
+        return f"{title} · {start}" if start else title

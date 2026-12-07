@@ -781,3 +781,84 @@
     frame = requestAnimationFrame(initializeRoadmaps);
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+// Event countdown (theme/components/countdown.html). The server renders the
+// current phase; this keeps the clock running and switches phases on time.
+// Times carry their UTC offset, so every visitor counts to the same instant.
+(() => {
+  const PAD = (n) => String(n).padStart(2, "0");
+
+  function phaseAt(now, start, openUntil, hideAt) {
+    if (hideAt && now >= hideAt) return "ended";
+    if (now < start) return "countdown";
+    if (openUntil && now < openUntil) return "open";
+    return "live";
+  }
+
+  function setUp(root) {
+    if (root.dataset.countdownReady) return;
+    root.dataset.countdownReady = "1";
+    const start = Date.parse(root.dataset.startsAt);
+    if (Number.isNaN(start)) return;
+    const openUntil = Date.parse(root.dataset.openUntil) || 0;
+    const hideAt = Date.parse(root.dataset.hideAt) || 0;
+    const editMode = root.hasAttribute("data-edit-mode");
+    const units = Object.fromEntries(
+      [...root.querySelectorAll("[data-unit]")].map((el) => [el.dataset.unit, el]),
+    );
+    const dayLabel = root.querySelector(".sg-countdown-clock small[data-day]");
+    const barTime = root.querySelector("[data-bar-time]");
+    let timer;
+
+    function tick() {
+      if (!root.isConnected) return clearInterval(timer);
+      const now = Date.now();
+      const phase = phaseAt(now, start, openUntil, hideAt);
+      if (phase === "ended" && !editMode) {
+        clearInterval(timer);
+        root.remove();
+        return;
+      }
+      if (phase !== root.dataset.phase) {
+        root.dataset.phase = phase;
+        root.classList.toggle("is-live", phase !== "countdown");
+        root.classList.toggle("is-ended", phase === "ended");
+        root.querySelectorAll("[data-show-in]").forEach((el) => {
+          el.hidden = !el.dataset.showIn.split(" ").includes(phase);
+        });
+      }
+      if (phase !== "countdown") return;
+      const total = Math.max(0, Math.floor((start - now) / 1000));
+      const days = Math.floor(total / 86400);
+      const hms = `${PAD(Math.floor((total % 86400) / 3600))}:${PAD(Math.floor((total % 3600) / 60))}:${PAD(total % 60)}`;
+      const [h, m, s] = hms.split(":");
+      if (units.days) units.days.textContent = PAD(days);
+      if (units.hours) units.hours.textContent = h;
+      if (units.minutes) units.minutes.textContent = m;
+      if (units.seconds) units.seconds.textContent = s;
+      if (dayLabel) dayLabel.textContent = days === 1 ? dayLabel.dataset.day : dayLabel.dataset.days;
+      if (barTime) {
+        const word = days === 1 ? barTime.dataset.day : barTime.dataset.days;
+        barTime.textContent = days ? `${days} ${word} ${hms}` : hms;
+      }
+    }
+
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  function initializeCountdowns() {
+    document.querySelectorAll("[data-sg-countdown]").forEach(setUp);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeCountdowns, { once: true });
+  } else {
+    initializeCountdowns();
+  }
+  // The CMS editor replaces plugin markup after saving; pick up new timers.
+  new MutationObserver(initializeCountdowns).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+})();
