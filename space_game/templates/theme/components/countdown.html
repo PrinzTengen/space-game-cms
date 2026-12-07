@@ -16,7 +16,9 @@
           <span class="sg-event-bar-state">
             <span data-show-in="countdown"
                   {% if phase != "countdown" %}hidden{% endif %}>{{ words.prefix }}
-              <b data-bar-time data-day="{{ words.day }}" data-days="{{ words.days }}">{{ countdown.bar_time }}</b></span>
+              <b data-bar-time
+                 data-day="{{ words.day }}"
+                 data-days="{{ words.days }}">{{ countdown.bar_time }}</b></span>
             <span data-show-in="open" {% if phase != "open" %}hidden{% endif %}><b>{{ instance.open_label }}</b>
             {% if instance.open_text %}– {{ instance.open_text }}{% endif %}</span>
             <span data-show-in="live ended"
