@@ -28,13 +28,17 @@
          fetchpriority="high" />
   {% endif %}
   {% if instance.layout != "compact" %}<div class="hero-limb" aria-hidden="true"></div>{% endif %}
+  {# Countdowns render their bar at the top of the hero and their box above the heading. #}
+  {% for plugin in hero_countdowns %}
+    {% render_plugin plugin %}
+  {% endfor %}
   <div class="container hero-content">
     {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
     <h1>{{ instance.title }}</h1>
     {% if instance.description %}<p class="hero-description">{{ instance.description }}</p>{% endif %}
-    {% if instance.child_plugin_instances %}
+    {% if hero_links %}
       <div class="sg-component-buttons">
-        {% for plugin in instance.child_plugin_instances %}
+        {% for plugin in hero_links %}
           {% render_plugin plugin %}
         {% endfor %}
       </div>

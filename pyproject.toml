@@ -176,6 +176,12 @@ lint.per-file-ignores."space_game/theme/content_2026_12.py" = [
   "RUF001",
 ]
 lint.per-file-ignores."tests/test_content_2026_12.py" = [ "RUF001" ]
+# The event countdown copy (DE/EN) uses the same typography as the site texts.
+lint.per-file-ignores."space_game/theme/management/commands/install_event_countdown.py" = [
+  "E501",
+  "RUF001",
+]
+lint.per-file-ignores."tests/test_countdown.py" = [ "RUF001" ]
 lint.isort.force-single-line = true
 
 # ==== pyproject-fmt ====

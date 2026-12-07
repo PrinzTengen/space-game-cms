@@ -1,0 +1,72 @@
+{% if countdown and countdown.phase != "ended" or countdown and countdown.edit_mode %}
+  {% with words=countdown.words phase=countdown.phase %}
+    <div class="sg-countdown{% if phase != 'countdown' %} is-live{% endif %}{% if phase == 'ended' %} is-ended{% endif %}"
+         data-sg-countdown
+         data-phase="{{ phase }}"
+         data-starts-at="{{ countdown.starts_at }}"
+         data-open-until="{{ countdown.open_until }}"
+         data-hide-at="{{ countdown.hide_at }}"
+         {% if countdown.edit_mode %}data-edit-mode{% endif %}>
+      {% if instance.show_bar %}
+        <a class="sg-event-bar" {% if instance.link %}href="{{ instance.link }}"{% if "https://" in instance.link %} rel="noopener"{% endif %}{% endif %}>
+          <span class="sg-event-bar-name"><i class="sg-event-dot" aria-hidden="true"></i>
+            {% if instance.eyebrow %}{{ instance.eyebrow }} ·{% endif %}
+            <b>{{ instance.title }}</b></span>
+          {% if countdown.details %}<span class="sg-event-bar-when">{{ countdown.details.0 }}</span>{% endif %}
+          <span class="sg-event-bar-state">
+            <span data-show-in="countdown"
+                  {% if phase != "countdown" %}hidden{% endif %}>{{ words.prefix }}
+              <b data-bar-time data-day="{{ words.day }}" data-days="{{ words.days }}">{{ countdown.bar_time }}</b></span>
+            <span data-show-in="open" {% if phase != "open" %}hidden{% endif %}><b>{{ instance.open_label }}</b>
+            {% if instance.open_text %}– {{ instance.open_text }}{% endif %}</span>
+            <span data-show-in="live ended"
+                  {% if phase != "live" and phase != "ended" %}hidden{% endif %}><b>{{ instance.live_label }}</b>{% if instance.live_text %}: {{ instance.live_text }}{% endif %}</span>
+            {% if instance.link %}<span aria-hidden="true">→</span>{% endif %}
+          </span>
+        </a>
+      {% endif %}
+      <div class="sg-countdown-frame{% if hero_countdowns %} container{% endif %}">
+        <a class="sg-countdown-box" {% if instance.link %}href="{{ instance.link }}"{% if "https://" in instance.link %} rel="noopener"{% endif %}{% endif %}>
+          <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+          <span class="sg-countdown-head">
+            {% if instance.eyebrow %}{{ instance.eyebrow }} ·{% endif %}
+            <b>{{ instance.title }}</b>
+          </span>
+          <span class="sg-countdown-clock"
+                role="timer"
+                data-show-in="countdown"
+                {% if phase != "countdown" %}hidden{% endif %}>
+            <span class="sg-countdown-unit"><span data-unit="days">{{ countdown.remaining.0|stringformat:"02d" }}</span>
+              <small data-day="{{ words.day }}" data-days="{{ words.days }}">
+                {% if countdown.remaining.0 == 1 %}
+                  {{ words.day }}
+                {% else %}
+                  {{ words.days }}
+                {% endif %}
+              </small></span>
+              <span class="sg-countdown-sep" aria-hidden="true">:</span>
+              <span class="sg-countdown-unit"><span data-unit="hours">{{ countdown.remaining.1|stringformat:"02d" }}</span><small>{{ words.hours }}</small></span>
+              <span class="sg-countdown-sep" aria-hidden="true">:</span>
+              <span class="sg-countdown-unit"><span data-unit="minutes">{{ countdown.remaining.2|stringformat:"02d" }}</span><small>{{ words.minutes }}</small></span>
+              <span class="sg-countdown-sep" aria-hidden="true">:</span>
+              <span class="sg-countdown-unit"><span data-unit="seconds">{{ countdown.remaining.3|stringformat:"02d" }}</span><small>{{ words.seconds }}</small></span>
+            </span>
+            <span class="sg-countdown-now"
+                  data-show-in="open"
+                  {% if phase != "open" %}hidden{% endif %}>{{ instance.open_label }}</span>
+            <span class="sg-countdown-now"
+                  data-show-in="live ended"
+                  {% if phase != "live" and phase != "ended" %}hidden{% endif %}>{{ instance.live_label }}</span>
+            {% if countdown.details %}
+              <span class="sg-countdown-details">
+                {% for line in countdown.details %}
+                  <span>{{ line }}{% if forloop.last and instance.link %} <span aria-hidden="true">→</span>{% endif %}</span>
+                {% endfor %}
+              </span>
+            {% endif %}
+            {% if countdown.edit_mode and phase == "ended" %}<span class="sg-countdown-ended">{{ words.ended }}</span>{% endif %}
+          </a>
+        </div>
+      </div>
+  {% endwith %}
+{% endif %}

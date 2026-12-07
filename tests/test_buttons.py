@@ -22,7 +22,9 @@ pytestmark = pytest.mark.django_db
 def test_button_components_accept_native_links(plugin_type):
     plugin = plugin_pool.get_plugin(plugin_type)
     assert plugin.allow_children
-    assert plugin.child_classes == ["TextLinkPlugin"]
+    # The hero also takes the event countdown, shown above its heading.
+    extra = ["SpaceGameCountdownPlugin"] if plugin_type == "SpaceGameHeroPlugin" else []
+    assert plugin.child_classes == ["TextLinkPlugin", *extra]
     assert not {"primary_link", "secondary_link", "button_link", "link_label"} & set(
         plugin.form.base_fields,
     )
