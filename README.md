@@ -383,6 +383,12 @@ Detailzeilen und diese Zeiten einstellen (deutsche Uhrzeit, Europe/Berlin):
 | Open until | Optional. Zwischen Start und dieser Zeit steht der „Open“-Text da (z. B. „Jetzt warpen“). |
 | Hide at | Optional. Danach steht der „Live“-Text da, bis der Timer zu dieser Zeit verschwindet. Ohne Wert bleibt er stehen. |
 
+Steckt ein solcher Countdown mit eingeschalteter Leiste im Hero der
+veröffentlichten Startseite, zeigt jede andere Seite dieselbe Leiste direkt unter
+der Navbar (`{% site_event_bar %}` in `base.html`), je Sprache aus der jeweiligen
+Startseiten-Fassung. Ohne einen solchen Countdown oder nach „Hide at“ verschwindet
+sie überall.
+
 Besucher in anderen Zeitzonen zählen auf denselben Moment herunter. Der
 Plugin-Cache läuft beim nächsten Phasenwechsel ab. Abgelaufene Timer sehen
 Besucher nicht mehr; im Bearbeitungsmodus bleiben sie ausgegraut sichtbar, damit

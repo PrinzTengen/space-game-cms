@@ -223,3 +223,45 @@ def test_install_command_adds_the_event_once_per_language(
     html = response.content.decode()
     assert "Kampf um Luytens Stern" in html
     assert 'data-starts-at="2026-12-17T19:45:00+01:00"' in html
+
+
+@pytest.mark.django_db
+def test_bar_of_the_home_hero_shows_on_every_other_page(site_user, client):
+    publish_with_countdown(
+        site_user,
+        starts_at=iso_in(timedelta(days=2)),
+        details="Thu 17 Dec · warp open",
+        show_bar=True,
+    )
+    home = client.get("/").content.decode()
+    assert "sg-site-event-bar" not in home
+    assert home.count('class="sg-event-bar"') == 1
+
+    for path in ("/download/", "/faq/", "/about/"):
+        html = client.get(path).content.decode()
+        assert html.count("sg-site-event-bar") == 1, path
+        assert 'class="sg-event-bar" href="https://twitch.example/"' in html
+        assert "Battle for Luyten’s Star" in html
+        # Right under the navbar, before the main content.
+        assert html.index("site-header") < html.index("sg-site-event-bar")
+        assert html.index("sg-site-event-bar") < html.index('id="main-content"')
+
+
+@pytest.mark.django_db
+def test_no_bar_on_other_pages_without_bar_or_after_the_event(site_user, client):
+    assert "sg-site-event-bar" not in client.get("/faq/").content.decode()
+
+    publish_with_countdown(
+        site_user,
+        starts_at=iso_in(timedelta(days=2)),
+        show_bar=False,
+    )
+    assert "sg-site-event-bar" not in client.get("/faq/").content.decode()
+
+    publish_with_countdown(
+        site_user,
+        starts_at=iso_in(-timedelta(hours=3)),
+        hide_at=iso_in(-timedelta(hours=1)),
+        show_bar=True,
+    )
+    assert "sg-site-event-bar" not in client.get("/faq/").content.decode()

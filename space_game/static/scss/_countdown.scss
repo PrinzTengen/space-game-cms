@@ -6,17 +6,23 @@
 .sg-countdown a { color: inherit; text-decoration: none; }
 .sg-countdown a:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
 
-// Bar: only inside the hero, where it sits right under the sticky header.
+// Bar: inside the home hero, right under the sticky header, and on every other
+// page under the navbar (site_event_bar in base.html). Elsewhere it stays hidden.
 .sg-event-bar { display: none; }
 .space-hero .sg-countdown { display: contents; }
-.space-hero .sg-event-bar {
+.space-hero .sg-event-bar, .sg-site-event-bar .sg-event-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem 1.3rem;
-  margin: 64px 0 auto; padding: .65rem var(--bs-gutter-x, 1.5rem);
+  padding: .65rem var(--bs-gutter-x, 1.5rem);
   background: var(--sg-glass); border-bottom: 1px solid var(--sg-border-soft);
   backdrop-filter: blur(8px); color: var(--sg-title);
   font-size: .8rem; line-height: 1.45; letter-spacing: .12em; text-transform: uppercase;
 }
-.space-hero a.sg-event-bar[href]:hover { background: var(--sg-hover); }
+.space-hero .sg-event-bar { margin: 64px 0 auto; }
+.sg-site-event-bar { position: relative; z-index: 19; margin: 0; }
+// Heroes normally slide under the navbar; under the bar they start below it.
+.sg-site-event-bar + .site-main .space-hero { margin-top: 0; }
+.sg-site-event-bar + .site-main .space-hero:not(.space-hero-compact) { min-height: calc(100svh - 64px - 2.5rem); }
+a.sg-event-bar[href]:hover { background: var(--sg-hover); }
 .sg-event-bar b { color: var(--sg-accent); }
 .sg-event-bar-when { color: var(--sg-dim); }
 .sg-event-bar-state { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -54,7 +60,7 @@ a.sg-countdown-box[href]:hover { background: rgba(20, 61, 71, .62); }
 .sg-countdown-ended { display: block; margin-top: .6rem; font-size: .7rem; color: var(--sg-cd-red); }
 
 @media (max-width: 640px) {
-  .space-hero .sg-event-bar { justify-content: flex-start; gap: .1rem 1rem; padding-block: .55rem; font-size: .72rem; }
+  .space-hero .sg-event-bar, .sg-site-event-bar .sg-event-bar { justify-content: flex-start; gap: .1rem 1rem; padding-block: .55rem; font-size: .72rem; }
   .sg-event-bar-when { display: none; } // the box shows the details
   .sg-countdown-box { width: 100%; padding: .8rem 1rem .85rem; }
   .sg-countdown-clock, .sg-countdown-now { font-size: 2.1rem; }
