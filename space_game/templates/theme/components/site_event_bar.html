@@ -1,0 +1,11 @@
+{# Bar of the home hero's countdown under the navbar of every other page. #}
+{% if countdown %}
+  {% with words=countdown.words phase=countdown.phase %}
+    <div class="sg-countdown sg-site-event-bar{% if phase != 'countdown' %} is-live{% endif %}"
+         data-sg-countdown
+         data-phase="{{ phase }}"
+         data-starts-at="{{ countdown.starts_at }}"
+         data-open-until="{{ countdown.open_until }}"
+         data-hide-at="{{ countdown.hide_at }}">{% include "theme/components/countdown_bar.html" %}</div>
+  {% endwith %}
+{% endif %}

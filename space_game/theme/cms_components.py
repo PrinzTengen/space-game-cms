@@ -24,7 +24,7 @@ from space_game.theme.palette import CREW_COLORS
 from space_game.theme.palette import DEFAULT_COLOR
 from space_game.theme.seo import faq_schema_entry
 
-COUNTDOWN_PLUGIN = "SpaceGameCountdownPlugin"
+COUNTDOWN_PLUGIN = countdown.COUNTDOWN_PLUGIN
 
 
 @components.register
@@ -1171,31 +1171,11 @@ class SpaceGameCountdown(CMSFrontendComponent):
     class PluginMixin:
         def render(self, context, instance, placeholder):
             context = super().render(context, instance, placeholder)
-            schedule = countdown.Schedule.from_config(instance.config)
             request = context.get("request")
             toolbar = getattr(request, "toolbar", None)
-            context["countdown"] = (
-                {
-                    "schedule": schedule,
-                    "phase": schedule.phase(),
-                    "remaining": schedule.remaining(),
-                    "bar_time": countdown.bar_time(
-                        schedule.remaining(),
-                        instance.language,
-                    ),
-                    "starts_at": countdown.iso(schedule.starts_at),
-                    "open_until": countdown.iso(schedule.open_until),
-                    "hide_at": countdown.iso(schedule.hide_at),
-                    "words": countdown.words(instance.language),
-                    "details": [
-                        line.strip()
-                        for line in (instance.config.get("details") or "").splitlines()
-                        if line.strip()
-                    ],
-                    "edit_mode": bool(toolbar and toolbar.edit_mode_active),
-                }
-                if schedule
-                else None
+            context["countdown"] = countdown.render_data(
+                instance,
+                edit_mode=bool(toolbar and toolbar.edit_mode_active),
             )
             return context
 

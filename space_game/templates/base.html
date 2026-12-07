@@ -1,4 +1,4 @@
-{% load static i18n compress cms_tags menu_tags sekizai_tags cookie_love_tags theme_alias %}
+{% load static i18n compress cms_tags menu_tags sekizai_tags cookie_love_tags theme_alias event_tags %}
 
 <!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
@@ -49,6 +49,7 @@
        href="#main-content">{% translate "Skip to content" %}</a>
     {% block body %}
       {% include "theme/header.html" %}
+      {% site_event_bar %}
       {% comment %}
         The same frame on every page: the hero runs full width under the header,
         everything else sits in exactly one container that ends before the footer.

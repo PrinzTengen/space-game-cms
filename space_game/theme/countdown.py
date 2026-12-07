@@ -21,6 +21,7 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+COUNTDOWN_PLUGIN = "SpaceGameCountdownPlugin"
 STORAGE_FORMAT = "%Y-%m-%dT%H:%M"
 PHASES = ("countdown", "open", "live", "ended")
 
@@ -151,3 +152,64 @@ def current_time():
 
 def iso(moment):
     return moment.isoformat() if moment else ""
+
+
+def render_data(instance, *, edit_mode=False):
+    """Everything the countdown templates need, or None without a valid start."""
+    schedule = Schedule.from_config(instance.config)
+    if schedule is None:
+        return None
+    remaining = schedule.remaining()
+    return {
+        "schedule": schedule,
+        "phase": schedule.phase(),
+        "remaining": remaining,
+        "bar_time": bar_time(remaining, instance.language),
+        "starts_at": iso(schedule.starts_at),
+        "open_until": iso(schedule.open_until),
+        "hide_at": iso(schedule.hide_at),
+        "words": words(instance.language),
+        "details": [
+            line.strip()
+            for line in (instance.config.get("details") or "").splitlines()
+            if line.strip()
+        ],
+        "edit_mode": edit_mode,
+    }
+
+
+def home_bar(language):
+    """The countdown whose bar the home hero shows, for the bar on other pages.
+
+    Only the published home page counts, and only a countdown in its hero
+    placeholder that has the bar switched on and has not ended yet.
+    """
+    # Imported here: models are not ready when the theme modules load.
+    from cms.models import PageContent  # noqa: PLC0415
+    from django.conf import settings  # noqa: PLC0415
+
+    home = (
+        PageContent.objects.filter(
+            page__is_home=True,
+            page__site_id=settings.SITE_ID,
+            language=language,
+        )
+        .select_related("page")
+        .first()
+    )
+    if home is None:
+        return None
+    placeholder = home.get_placeholders().filter(slot="hero").first()
+    if placeholder is None:
+        return None
+    plugins = placeholder.get_plugins(language=language).filter(
+        plugin_type=COUNTDOWN_PLUGIN,
+    )
+    for plugin in plugins.order_by("position"):
+        instance = plugin.get_plugin_instance()[0]
+        if instance is None or not instance.config.get("show_bar"):
+            continue
+        data = render_data(instance)
+        if data and data["phase"] != "ended":
+            return instance, data
+    return None
