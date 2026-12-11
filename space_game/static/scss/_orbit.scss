@@ -217,6 +217,9 @@ button:disabled { cursor: not-allowed; }
   .eyebrow { margin-bottom: 0; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
   .hero-description { max-width: 46ch; margin-bottom: 0; font-size: var(--sg-fs-lead); line-height: 1.6; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
   .hero-note { margin-bottom: 0; font-size: 14px; text-shadow: var(--sg-text-shadow); }
+  // Image shade switched off in the hero plugin: no scrim, text keeps a shadow.
+  &.space-hero-unshaded::after { content: none; }
+  &.space-hero-unshaded :is(.eyebrow, h1, .hero-description, .hero-note) { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 2px 18px rgba(0, 0, 0, .6); }
 }
 .hero-limb { position: absolute; left: 50%; top: 100%; width: max(220vw, 1800px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 0, #1e2b4a 0, #040a0e 9%, #05080f 30%); box-shadow: var(--sg-limb-glow); transform: translateX(-50%) translateY(-6vw); animation: sg-limb 1.6s var(--sg-ease) both; pointer-events: none; }
 .sg-window { position: relative; overflow: hidden; border: 1px solid var(--sg-border-soft); border-radius: 0; box-shadow: none; background: var(--sg-window-corners), var(--sg-scanlines), var(--sg-glass); }

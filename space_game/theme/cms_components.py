@@ -386,6 +386,7 @@ class SpaceGameHero(CMSFrontendComponent):
                 "nebula with a bright star at its heart."
             ),
             "note": "Open Alpha since 12 November 2026 · Discord is optional",
+            "image_shade": True,
         }
 
     class PluginMixin:
@@ -430,6 +431,15 @@ class SpaceGameHero(CMSFrontendComponent):
         label=_("Image description"),
         required=False,
         max_length=250,
+    )
+    image_shade = forms.BooleanField(
+        label=_("Darken background image"),
+        required=False,
+        initial=True,
+        help_text=_(
+            "Dark gradient over the image so the text stays readable. "
+            "Switch it off for dark images that should show at full brightness.",
+        ),
     )
 
 
