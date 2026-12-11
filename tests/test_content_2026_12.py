@@ -1,11 +1,14 @@
 """Site copy of 01.12.2026: install command, new components and page titles."""
 
+import re
 from http import HTTPStatus
 
 import pytest
 from cms.models import Page
 from cms.models import PageContent
 from django.core.management import call_command
+from djangocms_stories.cms_appconfig import StoriesConfig
+from djangocms_stories.models import PostCategory
 from djangocms_versioning.constants import PUBLISHED
 from PIL import Image as PILImage
 
@@ -107,3 +110,29 @@ def test_running_twice_keeps_one_set_of_plugins(installed, images, client):
     )
     html = page_html(client, "/about/", "de")
     assert html.count("Lust, mitzubauen?") == 1
+
+
+def nav_current(html):
+    """Menu titles of the main navigation marked as the open page."""
+    nav = html[html.index("<nav") : html.index("</nav>")]
+    return re.findall(r'aria-current="page"[^>]*>([^<]+)</a>', nav)
+
+
+@pytest.mark.parametrize(
+    ("path", "language", "title"),
+    [
+        ("/stories/", "de", "Logbuch"),
+        ("/stories/", "en", "Logbook"),
+        ("/stories/tag/presse/", "de", "Presse"),
+        ("/stories/tag/presse/", "en", "Press"),
+    ],
+)
+def test_menu_underlines_logbook_and_press(installed, client, path, language, title):
+    # A category without a German name falls back to /stories/ in the menu
+    # and used to steal the highlight from the Logbuch page.
+    category = PostCategory.objects.create(app_config=StoriesConfig.objects.first())
+    category.set_current_language("en")
+    category.name = "Presse"
+    category.slug = "presse"
+    category.save()
+    assert nav_current(page_html(client, path, language)) == [title]

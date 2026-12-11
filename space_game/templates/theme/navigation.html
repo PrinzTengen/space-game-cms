@@ -6,7 +6,7 @@
       <div class="sg-nav-link-row">
         <a href="{{ item.attr.redirect_url|default:item.get_absolute_url }}"
            {% if item.selected or item.ancestor %}class="sg-nav-active"{% endif %}
-           {% if item.selected and request.path == item.get_absolute_url %}aria-current="page"{% endif %}>{{ item.get_menu_title }}</a>
+           {% if item.attr.current %}aria-current="page"{% endif %}>{{ item.get_menu_title }}</a>
         {% if child_pages and not nested %}
           <button class="sg-subnav-toggle"
                   type="button"
