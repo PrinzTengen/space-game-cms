@@ -34,7 +34,7 @@ button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 ::selection { background: var(--sg-accent); color: var(--sg-on-accent); }
 :focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
-.container { width: 100%; max-width: 1240px; padding-inline: var(--sg-gutter); margin-inline: auto; }
+.container { width: 100%; max-width: var(--sg-container); padding-inline: var(--sg-gutter); margin-inline: auto; }
 .site-main { flex: 1 0 auto; }
 .site-content { padding-block: clamp(40px, 6vw, 72px) clamp(64px, 8vw, 112px); }
 .landing-main .site-content { padding-block: 0; }
@@ -217,10 +217,28 @@ button:disabled { cursor: not-allowed; }
   .eyebrow { margin-bottom: 0; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
   .hero-description { max-width: 46ch; margin-bottom: 0; font-size: var(--sg-fs-lead); line-height: 1.6; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
   .hero-note { margin-bottom: 0; font-size: 14px; text-shadow: var(--sg-text-shadow); }
+  // Image shade switched off in the hero plugin: no scrim, text keeps a shadow.
+  &.space-hero-unshaded::after { content: none; }
+  &.space-hero-unshaded :is(.eyebrow, h1, .hero-description, .hero-note) { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 2px 18px rgba(0, 0, 0, .6); }
 }
 .hero-limb { position: absolute; left: 50%; top: 100%; width: max(220vw, 1800px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 0, #1e2b4a 0, #040a0e 9%, #05080f 30%); box-shadow: var(--sg-limb-glow); transform: translateX(-50%) translateY(-6vw); animation: sg-limb 1.6s var(--sg-ease) both; pointer-events: none; }
 .sg-window { position: relative; overflow: hidden; border: 1px solid var(--sg-border-soft); border-radius: 0; box-shadow: none; background: var(--sg-window-corners), var(--sg-scanlines), var(--sg-glass); }
 .sg-window-pad { padding: clamp(22px, 3vw, 32px); }
+// Text section with an image: text and image side by side from lg, stacked below.
+.sg-split { display: grid; gap: clamp(28px, 4vw, 64px); align-items: center; }
+.sg-split-copy > * { margin: 0; }
+.sg-split-copy > * + * { margin-top: 20px; }
+.sg-split-copy .section-heading + p { margin-top: 26px; }
+.sg-split-copy p { max-width: 62ch; }
+.sg-split-copy .sg-component-buttons { margin-top: 30px; }
+.sg-split-media { position: relative; margin: 0; padding: 8px; overflow: hidden; }
+.sg-split-media::after { content: ""; position: absolute; inset: 8px; pointer-events: none; box-shadow: var(--sg-media-vignette); }
+.sg-split-media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+@media (min-width: 992px) {
+  .sg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .sg-split-left { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .sg-split-left .sg-split-media { order: -1; }
+}
 .feature-card { height: 100%; transition: transform .25s, border-color .25s; }
 .feature-media { margin: 8px 8px 0; overflow: hidden; position: relative; }
 .feature-media::after, .sg-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: var(--sg-media-vignette); }

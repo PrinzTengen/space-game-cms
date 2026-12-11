@@ -1,6 +1,7 @@
 {% load static cms_tags %}
 
-<section class="space-hero{% if instance.layout == 'compact' %} space-hero-compact{% endif %}">
+{# Heroes saved before the shade switch have no value and stay darkened. #}
+<section class="space-hero{% if instance.layout == 'compact' %} space-hero-compact{% endif %}{% if instance.image_shade is False %} space-hero-unshaded{% endif %}">
   {% if instance.image %}
     <img class="hero-image"
          src="{{ instance.image.url }}"

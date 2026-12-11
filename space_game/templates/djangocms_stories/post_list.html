@@ -1,10 +1,37 @@
 {% extends "base.html" %}
 
-{% load cms_tags %}
+{% load cms_tags design_tags %}
 
-{% block title %}{{ sg.t.blog.title }} | Space Game{% endblock title %}
+{# /stories/tag/<slug>/ lists only that tag's stories under its own heading. #}
+{% block title %}
+  {% if tagged_entries == "presse" %}
+    {{ sg.t.blog.pressTitle }}
+  {% elif tagged_entries %}
+    {% story_tag tagged_entries as current_tag %}
+    {{ current_tag.name|default:tagged_entries }}
+  {% else %}
+    {{ sg.t.blog.title }}
+  {% endif %}
+  | Space Game
+{% endblock title %}
 {% block content %}
-  {% placeholder "logbook_header" %}
-  {% include "theme/logbook_posts.html" %}
-  {% placeholder "content" %}
+  {% if tagged_entries %}
+    <header class="sg-page-header">
+      <p class="eyebrow">
+        <a href="{% url 'djangocms_stories:posts-latest' %}">{{ sg.t.blog.title }}</a>
+      </p>
+      {% if tagged_entries == "presse" %}
+        <h1>{{ sg.t.blog.pressTitle }}</h1>
+        <p class="sg-lead">{{ sg.t.blog.pressLead }}</p>
+      {% else %}
+        {% story_tag tagged_entries as current_tag %}
+        <h1>{{ current_tag.name|default:tagged_entries }}</h1>
+      {% endif %}
+    </header>
+    {% include "theme/logbook_posts.html" with tag=tagged_entries %}
+  {% else %}
+    {% placeholder "logbook_header" %}
+    {% include "theme/logbook_posts.html" %}
+    {% placeholder "content" %}
+  {% endif %}
 {% endblock content %}

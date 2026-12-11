@@ -17,7 +17,11 @@ SECRET_KEY = env(
 )
 COOKIE_LOVE_IP_SALT = env("COOKIE_LOVE_IP_SALT", default=SECRET_KEY)
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = ["localhost", "0.0.0.0", "127.0.0.1"]  # noqa: S104
+# Set DJANGO_ALLOWED_HOSTS to add the machine's LAN IP when testing from other devices.
+ALLOWED_HOSTS = env.list(
+    "DJANGO_ALLOWED_HOSTS",
+    default=["localhost", "0.0.0.0", "127.0.0.1"],  # noqa: S104
+)
 
 # CACHES
 # ------------------------------------------------------------------------------

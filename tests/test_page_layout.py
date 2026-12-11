@@ -186,3 +186,19 @@ def test_template_resource_lists_the_exclusions():
     slots = {slot["slot"]: slot for slot in insight.template_slots("cms/default.html")}
     assert HERO in slots["content"]["excluded_plugins"]
     assert slots["hero"]["excluded_plugins"] == []
+
+
+@pytest.mark.parametrize(
+    ("config", "unshaded"),
+    [({}, False), ({"image_shade": True}, False), ({"image_shade": False}, True)],
+)
+def test_hero_image_shade_can_be_switched_off(manager, client, config, unshaded):
+    draft = about_page(manager)
+    page_content = PageContent.admin_manager.get(pk=draft)
+    slot = Placeholder.objects.get_for_obj(page_content).get(slot="hero")
+    add_plugin(slot, HERO, "en", config={"title": "Schatten", **config})
+    cms.versions(manager, "publish", "page", draft)
+    client.force_login(manager)
+    html = client.get(page_content.page.get_absolute_url("en")).content.decode()
+    assert "space-hero" in html
+    assert ("space-hero-unshaded" in html) is unshaded

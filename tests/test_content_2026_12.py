@@ -1,11 +1,14 @@
 """Site copy of 01.12.2026: install command, new components and page titles."""
 
+import re
 from http import HTTPStatus
 
 import pytest
 from cms.models import Page
 from cms.models import PageContent
 from django.core.management import call_command
+from djangocms_stories.cms_appconfig import StoriesConfig
+from djangocms_stories.models import PostCategory
 from djangocms_versioning.constants import PUBLISHED
 from PIL import Image as PILImage
 
@@ -15,6 +18,7 @@ from space_game.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 ROADMAP_STEPS = 8
+ABOUT_IMAGES = 3
 
 
 @pytest.fixture
@@ -92,11 +96,11 @@ def test_titles_that_name_the_site_get_no_suffix(installed, client):
     assert "| Space Game" not in html.split("</title>")[0]
 
 
-def test_press_redirects_to_the_press_filter(installed, client):
+def test_press_redirects_to_the_press_tag_list(installed, client):
     client.cookies.clear()
     response = client.get("/presse/", headers={"accept-language": "en"})
     assert response.status_code == HTTPStatus.FOUND
-    assert response["Location"].endswith("/stories/?type=presse")
+    assert response["Location"].endswith("/stories/tag/presse/")
 
 
 def test_running_twice_keeps_one_set_of_plugins(installed, images, client):
@@ -107,3 +111,52 @@ def test_running_twice_keeps_one_set_of_plugins(installed, images, client):
     )
     html = page_html(client, "/about/", "de")
     assert html.count("Lust, mitzubauen?") == 1
+
+
+def test_about_text_sections_show_images_beside_the_text(installed, client):
+    html = page_html(client, "/about/", "de")
+    assert html.count('<figure class="sg-split-media') == ABOUT_IMAGES
+    assert html.count('class="sg-split sg-split-left"') == 1
+    assert 'alt="Ein Bergbauschiff feuert' in html
+
+
+def test_install_single_page_keeps_other_pages(installed):
+    def published(key):
+        return PageContent.admin_manager.get(
+            page__reverse_id=key,
+            language="de",
+            versions__state=PUBLISHED,
+        )
+
+    faq_before = published("faq").pk
+    about_before = published("about").pk
+    # Every image is imported now, so no image folder is needed.
+    call_command("install_content_2026_12", username=installed.username, page=["about"])
+    assert published("faq").pk == faq_before
+    assert published("about").pk != about_before
+
+
+def nav_current(html):
+    """Menu titles of the main navigation marked as the open page."""
+    nav = html[html.index("<nav") : html.index("</nav>")]
+    return re.findall(r'aria-current="page"[^>]*>([^<]+)</a>', nav)
+
+
+@pytest.mark.parametrize(
+    ("path", "language", "title"),
+    [
+        ("/stories/", "de", "Logbuch"),
+        ("/stories/", "en", "Logbook"),
+        ("/stories/tag/presse/", "de", "Presse"),
+        ("/stories/tag/presse/", "en", "Press"),
+    ],
+)
+def test_menu_underlines_logbook_and_press(installed, client, path, language, title):
+    # A category without a German name falls back to /stories/ in the menu
+    # and used to steal the highlight from the Logbuch page.
+    category = PostCategory.objects.create(app_config=StoriesConfig.objects.first())
+    category.set_current_language("en")
+    category.name = "Presse"
+    category.slug = "presse"
+    category.save()
+    assert nav_current(page_html(client, path, language)) == [title]

@@ -2,23 +2,49 @@
 
 <section class="space-section container"
          {% if instance.anchor %}id="{{ instance.anchor }}"{% endif %}>
-  {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
-  <h2 class="section-heading mb-5">{{ instance.title }}</h2>
-  <div class="row g-4">
-    <div class="col-12 col-lg-6">
-      <p class="mb-0">{{ instance.column_1|linebreaksbr }}</p>
+  {% if instance.image %}
+    {# Image beside the text; both columns of text stack in one column. #}
+    <div class="sg-split{% if instance.image_position == 'left' %} sg-split-left{% endif %}">
+      <div class="sg-split-copy">
+        {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
+        <h2 class="section-heading">{{ instance.title }}</h2>
+        <p>{{ instance.column_1|linebreaksbr }}</p>
+        {% if instance.column_2 %}<p>{{ instance.column_2|linebreaksbr }}</p>{% endif %}
+        {% if instance.child_plugin_instances %}
+          <div class="sg-component-buttons">
+            {% for plugin in instance.child_plugin_instances %}
+              {% render_plugin plugin %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      <figure class="sg-split-media sg-window" data-reveal>
+        <img src="{{ instance.image.url }}"
+             alt="{{ instance.image_alt }}"
+             width="{{ instance.image.width|floatformat:'0u' }}"
+             height="{{ instance.image.height|floatformat:'0u' }}"
+             loading="lazy" />
+      </figure>
     </div>
-    {% if instance.column_2 %}
+  {% else %}
+    {% if instance.eyebrow %}<p class="eyebrow">{{ instance.eyebrow }}</p>{% endif %}
+    <h2 class="section-heading mb-5">{{ instance.title }}</h2>
+    <div class="row g-4">
       <div class="col-12 col-lg-6">
-        <p class="mb-0">{{ instance.column_2|linebreaksbr }}</p>
+        <p class="mb-0">{{ instance.column_1|linebreaksbr }}</p>
+      </div>
+      {% if instance.column_2 %}
+        <div class="col-12 col-lg-6">
+          <p class="mb-0">{{ instance.column_2|linebreaksbr }}</p>
+        </div>
+      {% endif %}
+    </div>
+    {% if instance.child_plugin_instances %}
+      <div class="sg-component-buttons mt-4">
+        {% for plugin in instance.child_plugin_instances %}
+          {% render_plugin plugin %}
+        {% endfor %}
       </div>
     {% endif %}
-  </div>
-  {% if instance.child_plugin_instances %}
-    <div class="sg-component-buttons mt-4">
-      {% for plugin in instance.child_plugin_instances %}
-        {% render_plugin plugin %}
-      {% endfor %}
-    </div>
   {% endif %}
 </section>

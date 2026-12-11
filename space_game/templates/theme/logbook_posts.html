@@ -1,6 +1,6 @@
 {% load design_tags %}
 
-{% design_posts as posts %}
+{% design_posts tag=tag as posts %}
 {% post_filter_tags posts as filter_tags %}
 <div data-logbook data-logbook-results="{{ sg.t.blog.results }}">
   <div class="sg-logbook-tools">
@@ -18,25 +18,28 @@
         <button type="button" class="btn" data-post-search-clear hidden>{{ sg.t.blog.clearSearch }}</button>
       </div>
     </form>
-    <div class="sg-segment sg-post-filter"
+    {# A tag page shows one kind of story: no buttons, but the script needs the element. #}
+    <div class="sg-segment sg-post-filter{% if tag %} d-none{% endif %}"
          role="group"
          aria-label="{{ sg.t.blog.filterLabel }}"
          data-post-filters
          hidden>
-      <button type="button"
-              data-post-filter="all"
-              aria-pressed="true">{{ sg.t.blog.all }} <span data-post-count="all"></span></button>
-      <button type="button"
-              data-post-filter="news"
-              aria-pressed="false">{{ sg.t.blog.news }} <span data-post-count="news"></span></button>
-      <button type="button"
-              data-post-filter="devlog"
-              aria-pressed="false">{{ sg.t.blog.devlog }} <span data-post-count="devlog"></span></button>
-      {% for slug, name in filter_tags %}
+      {% if not tag %}
         <button type="button"
-                data-post-filter="{{ slug }}"
-                aria-pressed="false">{{ name }} <span data-post-count="{{ slug }}"></span></button>
-      {% endfor %}
+                data-post-filter="all"
+                aria-pressed="true">{{ sg.t.blog.all }} <span data-post-count="all"></span></button>
+        <button type="button"
+                data-post-filter="news"
+                aria-pressed="false">{{ sg.t.blog.news }} <span data-post-count="news"></span></button>
+        <button type="button"
+                data-post-filter="devlog"
+                aria-pressed="false">{{ sg.t.blog.devlog }} <span data-post-count="devlog"></span></button>
+        {% for slug, name in filter_tags %}
+          <button type="button"
+                  data-post-filter="{{ slug }}"
+                  aria-pressed="false">{{ name }} <span data-post-count="{{ slug }}"></span></button>
+        {% endfor %}
+      {% endif %}
     </div>
   </div>
   <p id="logbook-results"
