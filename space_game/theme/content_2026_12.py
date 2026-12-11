@@ -1381,7 +1381,7 @@ PRESS = PageSpec(
     title=L("Presse", "Press"),
     menu_title=L("Presse", "Press"),
     template="cms/default.html",
-    redirect="/stories/?type=presse",
+    redirect="/stories/tag/presse/",
 )
 
 # Order of the main menu (and of the page tree).

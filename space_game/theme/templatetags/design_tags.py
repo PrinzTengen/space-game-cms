@@ -5,6 +5,7 @@ from math import ceil
 
 from cms.toolbar.utils import get_toolbar_from_request
 from django import template
+from django.db.models import Q
 from django.utils.html import strip_tags
 from taggit.models import Tag
 
@@ -43,11 +44,22 @@ def render_contributor_child(context, plugin, *, shared=False):
 
 
 @register.simple_tag
-def design_posts(limit=None, kind="all"):
+def design_posts(limit=None, kind="all", tag=None):
     posts = published_posts()
     if kind in {"news", "devlog"}:
         posts = posts.filter(post__tags__slug=kind)
+    if tag:
+        # Editors file press articles under the tag or the category "Presse".
+        posts = posts.filter(
+            Q(post__tags__slug=tag) | Q(post__categories__translations__slug=tag),
+        ).distinct()
     return posts[:limit] if limit else posts
+
+
+@register.simple_tag
+def story_tag(slug):
+    """The tag behind /stories/tag/<slug>/, or None for an unknown slug."""
+    return Tag.objects.filter(slug=slug).first()
 
 
 @register.filter
@@ -68,7 +80,7 @@ def post_filter_tags(posts):
     """Every story tag, apart from the built-in news/devlog filters.
 
     A tag gets its button even while no published post carries it, so links
-    such as the press page (``?type=presse``) always land on their filter.
+    such as ``?type=presse`` from older links always land on their filter.
     Stories are the only tagged model, so the taggit table holds just their tags.
     """
     tags = {tag.slug: tag.name for tag in Tag.objects.all()}

@@ -92,11 +92,11 @@ def test_titles_that_name_the_site_get_no_suffix(installed, client):
     assert "| Space Game" not in html.split("</title>")[0]
 
 
-def test_press_redirects_to_the_press_filter(installed, client):
+def test_press_redirects_to_the_press_tag_list(installed, client):
     client.cookies.clear()
     response = client.get("/presse/", headers={"accept-language": "en"})
     assert response.status_code == HTTPStatus.FOUND
-    assert response["Location"].endswith("/stories/?type=presse")
+    assert response["Location"].endswith("/stories/tag/presse/")
 
 
 def test_running_twice_keeps_one_set_of_plugins(installed, images, client):

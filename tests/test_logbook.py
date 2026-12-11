@@ -10,6 +10,7 @@ from django.core.management.base import CommandError
 from django.urls import reverse
 from djangocms_stories.cms_appconfig import StoriesConfig
 from djangocms_stories.models import Post
+from djangocms_stories.models import PostCategory
 from djangocms_stories.models import PostContent
 from djangocms_versioning.models import Version
 
@@ -259,7 +260,7 @@ def test_logbook_filter_lists_created_tags(logbook_site, client):
 
 
 def test_logbook_filter_lists_tags_without_published_posts(logbook_site, client):
-    """The press page redirects to ?type=presse before any press post is live."""
+    """Older ?type=presse links land on the filter before any press post is live."""
     call_command("apply_design_system", username=logbook_site.username)
     post = Post.objects.create(
         author=logbook_site,
@@ -277,3 +278,70 @@ def test_logbook_filter_lists_tags_without_published_posts(logbook_site, client)
     assert response.status_code == HTTPStatus.OK
     assert b'data-post-filter="presse"' in response.content
     assert b"PressDraftMarker" not in response.content
+
+
+def _published_story(user, slug, title, *tags):
+    post = Post.objects.create(
+        author=user,
+        app_config=StoriesConfig.objects.get(namespace="stories"),
+    )
+    post.tags.add(*tags)
+    content = PostContent.objects.with_user(user).create(
+        post=post,
+        language="en",
+        slug=slug,
+        title=title,
+    )
+    Version.objects.get_for_content(content).publish(user)
+
+
+def test_press_tag_page_lists_only_press_stories(logbook_site, client):
+    call_command("apply_design_system", username=logbook_site.username)
+    _published_story(logbook_site, "press-1", "PressStoryMarker", "Presse")
+    _published_story(logbook_site, "devlog-1", "DevlogStoryMarker", "devlog")
+    client.post(reverse("set_language"), {"language": "en", "next": "/stories/"})
+    response = client.get("/stories/tag/presse/")
+    assert response.status_code == HTTPStatus.OK
+    html = response.content.decode()
+    assert "PressStoryMarker" in html
+    assert "DevlogStoryMarker" not in html
+    assert "<h1>Press</h1>" in html
+    assert "<h1>Logbook</h1>" not in html
+    assert 'data-post-filter="devlog"' not in html
+    # The full logbook still lists both.
+    html = client.get("/stories/").content.decode()
+    assert "PressStoryMarker" in html
+    assert "DevlogStoryMarker" in html
+
+
+def test_other_tag_pages_use_the_tag_name(logbook_site, client):
+    call_command("apply_design_system", username=logbook_site.username)
+    _published_story(logbook_site, "patch-2", "PatchStoryMarker", "Patch Notes")
+    client.post(reverse("set_language"), {"language": "en", "next": "/stories/"})
+    html = client.get("/stories/tag/patch-notes/").content.decode()
+    assert "<h1>Patch Notes</h1>" in html
+    assert "PatchStoryMarker" in html
+
+
+def test_press_tag_page_includes_the_press_category(logbook_site, client):
+    call_command("apply_design_system", username=logbook_site.username)
+    config = StoriesConfig.objects.get(namespace="stories")
+    category = PostCategory.objects.create(app_config=config)
+    category.set_current_language("en")
+    category.name = "Presse"
+    category.slug = "presse"
+    category.save()
+    post = Post.objects.create(author=logbook_site, app_config=config)
+    post.categories.add(category)
+    content = PostContent.objects.with_user(logbook_site).create(
+        post=post,
+        language="en",
+        slug="press-category",
+        title="CategoryPressMarker",
+    )
+    Version.objects.get_for_content(content).publish(logbook_site)
+    _published_story(logbook_site, "devlog-2", "OtherStoryMarker", "devlog")
+    client.post(reverse("set_language"), {"language": "en", "next": "/stories/"})
+    html = client.get("/stories/tag/presse/").content.decode()
+    assert html.count("CategoryPressMarker") >= 1
+    assert "OtherStoryMarker" not in html
