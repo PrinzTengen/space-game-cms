@@ -23,3 +23,9 @@
   --sg-control-md: 46px;
   --sg-control-lg: 56px;
 }
+
+// Wider page container above Full HD so 2K and 4K screens do not show a
+// narrow column with empty sides. Up to 1920px the 1240px layout stays.
+@media (min-width: 1921px) { :root { --sg-container: 1760px; } }
+@media (min-width: 2400px) { :root { --sg-container: 2200px; --sg-gutter: 48px; } }
+@media (min-width: 3200px) { :root { --sg-container: 2960px; --sg-gutter: 64px; } }

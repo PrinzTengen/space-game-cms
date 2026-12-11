@@ -34,7 +34,7 @@ button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 ::selection { background: var(--sg-accent); color: var(--sg-on-accent); }
 :focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
-.container { width: 100%; max-width: 1240px; padding-inline: var(--sg-gutter); margin-inline: auto; }
+.container { width: 100%; max-width: var(--sg-container); padding-inline: var(--sg-gutter); margin-inline: auto; }
 .site-main { flex: 1 0 auto; }
 .site-content { padding-block: clamp(40px, 6vw, 72px) clamp(64px, 8vw, 112px); }
 .landing-main .site-content { padding-block: 0; }
