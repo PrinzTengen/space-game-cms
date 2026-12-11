@@ -315,6 +315,13 @@ ABOUT = PageSpec(
                     "drives supply and demand on the markets. Spot a gap, and you'll "
                     "profit from it.",
                 ),
+                image=Img("mine-1800.webp"),
+                image_alt=L(
+                    "Ein Bergbauschiff feuert einen blauen Laser auf einen Asteroiden, "
+                    "die Triebwerke brennen vor einem orangefarbenen Nebel.",
+                    "A mining ship fires a blue laser at an asteroid, its engines "
+                    "burning in front of an orange nebula.",
+                ),
             ),
             node(
                 "SpaceGameCardsPlugin",
@@ -387,6 +394,16 @@ ABOUT = PageSpec(
                     "the stories around the game. Bigger questions get a week of "
                     "discussion on Discord, then we decide together on stream.",
                 ),
+                image=Img("fight-1800.webp"),
+                image_alt=L(
+                    "Die Ringstation Scirocco von oben: ein großer Ring mit Speichen "
+                    "und grün leuchtender Mitte, dahinter orangefarbene und grüne "
+                    "Nebel.",
+                    "The ring station Scirocco seen from above: a large ring with "
+                    "spokes and a glowing green hub, with orange and green nebulae "
+                    "behind it.",
+                ),
+                image_position="left",
             ),
             node(
                 "SpaceGameTextSectionPlugin",
@@ -419,6 +436,13 @@ ABOUT = PageSpec(
                     "people together who might never meet in everyday life. When you "
                     "play together, you help each other, plan together and learn from "
                     "one another. How old someone is fades into the background.",
+                ),
+                image=Img("trade-1800.webp"),
+                image_alt=L(
+                    "Die Station Levante mit Kuppeln, Andockarm und leuchtender Linse "
+                    "vor einem blau-goldenen Nebel.",
+                    "Station Levante with its domes, docking arm and glowing lens in "
+                    "front of a blue and gold nebula.",
                 ),
             ),
             node(

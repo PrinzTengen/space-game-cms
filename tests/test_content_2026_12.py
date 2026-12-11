@@ -18,6 +18,7 @@ from space_game.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 ROADMAP_STEPS = 8
+ABOUT_IMAGES = 3
 
 
 @pytest.fixture
@@ -110,6 +111,29 @@ def test_running_twice_keeps_one_set_of_plugins(installed, images, client):
     )
     html = page_html(client, "/about/", "de")
     assert html.count("Lust, mitzubauen?") == 1
+
+
+def test_about_text_sections_show_images_beside_the_text(installed, client):
+    html = page_html(client, "/about/", "de")
+    assert html.count('<figure class="sg-split-media') == ABOUT_IMAGES
+    assert html.count('class="sg-split sg-split-left"') == 1
+    assert 'alt="Ein Bergbauschiff feuert' in html
+
+
+def test_install_single_page_keeps_other_pages(installed):
+    def published(key):
+        return PageContent.admin_manager.get(
+            page__reverse_id=key,
+            language="de",
+            versions__state=PUBLISHED,
+        )
+
+    faq_before = published("faq").pk
+    about_before = published("about").pk
+    # Every image is imported now, so no image folder is needed.
+    call_command("install_content_2026_12", username=installed.username, page=["about"])
+    assert published("faq").pk == faq_before
+    assert published("about").pk != about_before
 
 
 def nav_current(html):

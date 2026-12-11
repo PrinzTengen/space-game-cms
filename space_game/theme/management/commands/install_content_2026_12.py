@@ -8,9 +8,12 @@ in the CMS. Missing pages and languages (the roadmap page, German "Über uns",
 English "Press") are created.
 
     python manage.py install_content_2026_12 --username ADMIN --images DIR
+    python manage.py install_content_2026_12 --username ADMIN --page about
 
 DIR holds the image files named in the content module (the ``bilder`` folder
-of the content package). Images already imported are reused.
+of the content package). Images already imported are reused, so DIR is only
+needed while one is missing. ``--page`` installs just that page (repeatable)
+and leaves the others and the menu order alone.
 """
 
 from pathlib import Path
@@ -70,8 +73,13 @@ class Command(BaseCommand):
         parser.add_argument("--username", required=True)
         parser.add_argument(
             "--images",
-            required=True,
             help="Folder with the image files of the content package.",
+        )
+        parser.add_argument(
+            "--page",
+            action="append",
+            choices=[spec.key for spec in content.PAGES],
+            help="Install only this page (repeatable). Default: all pages.",
         )
 
     def handle(self, *args, **options):
@@ -79,24 +87,31 @@ class Command(BaseCommand):
         if user is None:
             msg = f"User {options['username']!r} not found."
             raise CommandError(msg)
+        only = options["page"]
+        specs = [spec for spec in content.PAGES if not only or spec.key in only]
+        directory = Path(options["images"]) if options["images"] else None
         with transaction.atomic():
-            images = self.import_images(Path(options["images"]), user)
+            images = self.import_images(directory, user, specs)
             pages = {}
-            for spec in content.PAGES:
+            for spec in specs:
                 pages[spec.key] = self.install_page(spec, user, images)
-            self.order_menu(pages, user)
-            self.rename_team_section()
+            if not only:
+                self.order_menu(pages, user)
+                self.rename_team_section()
         self.stdout.write(self.style.SUCCESS("Content installed and published."))
 
     # -- images ---------------------------------------------------------------
 
-    def import_images(self, directory, user):
-        names = sorted(set(image_names([spec.placeholders for spec in content.PAGES])))
+    def import_images(self, directory, user, specs):
+        names = sorted(set(image_names([spec.placeholders for spec in specs])))
         folder, _ = Folder.objects.get_or_create(name=content.IMAGE_FOLDER, parent=None)
         images = {}
         for name in names:
             image = Image.objects.filter(folder=folder, original_filename=name).first()
             if image is None:
+                if directory is None:
+                    msg = f"Image {name} is not imported yet, pass --images."
+                    raise CommandError(msg)
                 path = directory / name
                 if not path.is_file():
                     msg = f"Image {path} is missing."
