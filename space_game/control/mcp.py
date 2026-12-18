@@ -107,7 +107,7 @@ and records_write(update, "djangocms_cookie_love.cookiegroup", id, values=\
 content_versions(draft, page, <roadmap content id>) -> plugins_read(list) \
 shows the tree. Children: SpaceGameRoadmapCrewPlugin (crew card with \
 SpaceGameCrewPlugin children: name, task, color), SpaceGameRoadmapTilePlugin \
-(eyebrow, title, text, url, color, icon crew|board|git, funnel_from_crew, \
+(eyebrow, title, text, url optional, color, icon crew|board|git, funnel_from_crew, \
 funnel_to_step=<step anchor>), SpaceGameRoadmapStepPlugin (phase, title, \
 items one per line, state ""|now|done, color, anchor, more_text, more_url; \
 numbered by position) and SpaceGameRoadmapInfoPlugin (title, text). Colours \

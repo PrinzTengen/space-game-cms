@@ -952,7 +952,7 @@ class SpaceGameRoadmapTile(CMSFrontendComponent):
     eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=120)
     title = forms.CharField(label=_("Heading"), max_length=120)
     text = forms.CharField(label=_("Text"), required=False, widget=forms.Textarea)
-    url = link_field(_("Link"), required=True)
+    url = link_field(_("Link"))
     color = color_field()
     icon = forms.ChoiceField(
         label=_("Icon"),

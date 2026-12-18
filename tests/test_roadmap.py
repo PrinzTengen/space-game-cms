@@ -96,6 +96,13 @@ def test_roadmap_renders_grouped_children_with_funnels(site_user, client):
         icon="board",
         funnel_to_step="christmas",
     )
+    add(
+        placeholder,
+        "SpaceGameRoadmapTilePlugin",
+        roadmap,
+        title="Linkless tile",
+        color="#62f568",
+    )
     draft.publish(site_user)
 
     response = client.get("/")
@@ -118,6 +125,10 @@ def test_roadmap_renders_grouped_children_with_funnels(site_user, client):
         html,
     )
     assert "Work in progress." in html
+    # A tile without a link is a plain box: no anchor, no arrow.
+    assert re.search(r'<a class="rm-tile"\s+href="https://test\.example/board/"', html)
+    assert re.search(r'<div class="rm-tile"\s+style="--c: #62f568"', html)
+    assert html.count('class="rm-go"') == 1
 
 
 def test_roadmap_rejects_unsafe_links_and_colours(site_user):
