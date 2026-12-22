@@ -80,7 +80,16 @@ Platform** child per Mac variant, then add a Link/Button child under it.
 | Download Info 3 (add, optional) | see INHALTE.md "Staffeln und Resets" | | Its button points to `/roadmap/`, which does not exist yet. |
 
 Check: `/launcher/mac-arm/?language=de` redirects to the Apple Silicon zip, and no
-version, size or checksum is shown.
+version is shown.
+
+Size and SHA-256 are not typed in. For files on `spacegame.monkey.cab` the Celery
+task `sync_launcher_checksums` checks every 5 minutes whether a file was replaced
+and measures it again. Until that is done the page shows no checksum; if the
+server is unreachable, the last values stay. The plugin fields "File size" and
+"SHA-256 checksum" are ignored for these files; they only apply to other servers
+(and the checksum to uploads). To run it by hand, for example after a first deploy:
+
+    python manage.py sync_launcher_checksums
 
 ## 2. Home `/` (DE and EN)
 
