@@ -18,6 +18,7 @@ from filer.models import File
 from space_game.theme import countdown
 from space_game.theme.design import language
 from space_game.theme.downloads import LAUNCHER_PLATFORMS
+from space_game.theme.downloads import launcher_facts
 from space_game.theme.downloads import launcher_file
 from space_game.theme.downloads import launcher_url
 from space_game.theme.palette import CREW_COLORS
@@ -247,6 +248,7 @@ class SpaceGameLauncherPlatform(CMSFrontendComponent):
                 if attached
                 else instance.config.get("filename", "")
             )
+            context["launcher_facts"] = launcher_facts(instance.config, attached)
             context["launcher_available"] = (
                 bool(attached)
                 if instance.config.get("launcher_file")
@@ -291,14 +293,21 @@ class SpaceGameLauncherPlatform(CMSFrontendComponent):
         label=_("File size"),
         required=False,
         max_length=100,
-        help_text=_("For external URLs. Uploaded file sizes are shown automatically."),
+        help_text=_(
+            "Only for files on other servers. Measured automatically for uploads "
+            "and for files on our download server.",
+        ),
     )
     version = forms.CharField(label=_("Version"), required=False, max_length=100)
     checksum = forms.RegexField(
         label=_("SHA-256 checksum"),
         regex=r"\A[0-9a-fA-F]{64}\Z",
         required=False,
-        help_text=_("Optional: full 64-character SHA-256 checksum."),
+        help_text=_(
+            "Only for uploads and files on other servers: full 64-character "
+            "SHA-256 checksum. Measured automatically for files on our download "
+            "server.",
+        ),
     )
     instructions = forms.CharField(
         label=_("Installation instructions"),

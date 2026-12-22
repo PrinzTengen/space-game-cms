@@ -16,10 +16,10 @@
         {{ launcher_filename }}
       </dd>
     {% endif %}
-    {% if launcher_file or instance.size %}
+    {% if launcher_facts.size %}
       <dt>{{ launcher.size_label }}</dt>
       <dd>
-        {% if launcher_file %}{{ launcher_file.size|filesizeformat }}{% else %}{{ instance.size }}{% endif %}
+        {{ launcher_facts.size }}
       </dd>
     {% endif %}
     {% if instance.version %}
@@ -28,10 +28,10 @@
         {{ instance.version }}
       </dd>
     {% endif %}
-    {% if instance.checksum %}
+    {% if launcher_facts.checksum %}
       <dt>{{ launcher.checksum_label }}</dt>
       <dd>
-        {{ instance.checksum }}
+        {{ launcher_facts.checksum }}
       </dd>
     {% endif %}
   </dl>

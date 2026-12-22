@@ -1,16 +1,20 @@
 """Editable download content and published launcher destinations."""
 
+from urllib.parse import urlsplit
+
 from cms.models import PageContent
 from cms.models import Placeholder
 from cms.utils.placeholder import rescan_placeholders_for_obj
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
+from django.template.defaultfilters import filesizeformat
 from filer.models import File
 
 from space_game.theme.buttons import add_plugin
 from space_game.theme.design import catalog
 from space_game.theme.design import language
+from space_game.theme.models import LauncherArtifact
 
 DOWNLOAD_PLUGIN_TYPES = (
     "SpaceGameDownloadHeaderPlugin",
@@ -49,6 +53,45 @@ def launcher_url(config):
     except ValidationError:
         return ""
     return destination
+
+
+def is_measured_url(url):
+    """Whether the sync task measures this file (https, our launcher directory)."""
+    base = urlsplit(settings.SG_LAUNCHER_BASE_URL)
+    try:
+        target = urlsplit(url)
+        port = target.port
+    except ValueError:
+        return False
+    return (
+        target.scheme == "https"
+        and target.hostname == base.hostname
+        and port in {None, 443}
+        and "@" not in target.netloc
+        and target.path.startswith(base.path)
+        and ".." not in target.path
+    )
+
+
+def launcher_facts(config, attached=None):
+    """Return the size and checksum to show for a platform.
+
+    Files on our download server are replaced in place, so only measured values
+    are shown for them. Uploads and other hosts use the fields of the plugin.
+    """
+    url = launcher_url(config)
+    if config.get("launcher_file") or not is_measured_url(url):
+        return {
+            "size": filesizeformat(attached.size)
+            if attached
+            else config.get("size", ""),
+            "checksum": config.get("checksum", ""),
+        }
+    artifact = LauncherArtifact.objects.filter(url=url).first()
+    return {
+        "size": filesizeformat(artifact.size) if artifact and artifact.size else "",
+        "checksum": artifact.sha256 if artifact else "",
+    }
 
 
 def launcher_file(config):

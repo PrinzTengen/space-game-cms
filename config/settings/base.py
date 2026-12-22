@@ -666,4 +666,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "space_game.team.tasks.prune_events",
         "schedule": 24 * 60 * 60,
     },
+    "theme-sync-launcher-checksums": {
+        "task": "space_game.theme.tasks.sync_launcher_checksums",
+        "schedule": 5 * 60,
+        # Do not pile up runs while the worker is busy or down.
+        "options": {"expires": 4 * 60},
+    },
 }
