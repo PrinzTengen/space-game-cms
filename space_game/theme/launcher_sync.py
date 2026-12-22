@@ -83,7 +83,9 @@ def measure(url, expected):
     deadline = time.monotonic() + DOWNLOAD_DEADLINE
     with open_url(url, "GET") as response:
         served = Fingerprint.of(response)
-        while chunk := response.read(CHUNK_SIZE):
+        # read1 returns what has arrived, so a trickling server cannot hold a
+        # read open past the deadline.
+        while chunk := response.read1(CHUNK_SIZE):
             received += len(chunk)
             if received > MAX_SIZE:
                 msg = "File is larger than the limit"
@@ -139,7 +141,13 @@ def sync_all():
     for url in launcher_urls():
         lock = f"launcher-sync:{hashlib.sha256(url.encode()).hexdigest()}"
         if not cache.add(lock, 1, LOCK_TIMEOUT):
-            results[url] = "busy"
+            # The production cache hides Redis errors: without a lock in there,
+            # nobody else is working on the file and the cache is down.
+            if cache.get(lock) is None:
+                logger.warning("Launcher checksum sync: no lock for %s", url)
+                results[url] = "failed"
+            else:
+                results[url] = "busy"
             continue
         try:
             results[url] = "updated" if sync_artifact(url) else "unchanged"

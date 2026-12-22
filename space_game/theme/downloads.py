@@ -56,10 +56,21 @@ def launcher_url(config):
 
 
 def is_measured_url(url):
-    """Whether the sync task measures this file (https, our download server)."""
+    """Whether the sync task measures this file (https, our launcher directory)."""
     base = urlsplit(settings.SG_LAUNCHER_BASE_URL)
-    target = urlsplit(url)
-    return target.scheme == "https" and target.netloc == base.netloc
+    try:
+        target = urlsplit(url)
+        port = target.port
+    except ValueError:
+        return False
+    return (
+        target.scheme == "https"
+        and target.hostname == base.hostname
+        and port in {None, 443}
+        and "@" not in target.netloc
+        and target.path.startswith(base.path)
+        and ".." not in target.path
+    )
 
 
 def launcher_facts(config, attached=None):

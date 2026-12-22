@@ -14,6 +14,7 @@ from django.core.management.base import CommandError
 from djangocms_versioning.models import Version
 
 from space_game.theme import launcher_sync
+from space_game.theme.downloads import is_measured_url
 from space_game.theme.launcher_sync import SyncError
 from space_game.theme.launcher_sync import sync_all
 from space_game.theme.launcher_sync import sync_artifact
@@ -144,8 +145,43 @@ def test_oversized_file_is_rejected(server, monkeypatch):
 
 def test_running_sync_is_not_started_twice(server, monkeypatch):
     monkeypatch.setattr(launcher_sync.cache, "add", lambda *args: False)
+    monkeypatch.setattr(launcher_sync.cache, "get", lambda *args: 1)
     assert set(sync_all().values()) == {"busy"}
     assert server.calls == []
+    with pytest.raises(CommandError):
+        call_command("sync_launcher_checksums")
+
+
+def test_cache_outage_is_reported_as_failure(server, monkeypatch):
+    monkeypatch.setattr(launcher_sync.cache, "add", lambda *args: False)
+    assert set(sync_all().values()) == {"failed"}
+    assert server.calls == []
+
+
+def test_download_stops_at_the_deadline(server, monkeypatch):
+    monkeypatch.setattr(launcher_sync, "DOWNLOAD_DEADLINE", -1)
+    with pytest.raises(SyncError, match="too long"):
+        sync_artifact(WIN)
+    assert LauncherArtifact.objects.get(url=WIN).sha256 == ""
+
+
+def test_task_may_run_longer_than_the_project_wide_limit():
+    files = len(django_settings.SG_LAUNCHER_URLS)
+    needed = files * launcher_sync.DOWNLOAD_DEADLINE
+    assert sync_launcher_checksums.soft_time_limit > needed
+    assert sync_launcher_checksums.time_limit > sync_launcher_checksums.soft_time_limit
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        WIN,
+        WIN.replace("spacegame.monkey.cab", "SpaceGame.Monkey.Cab"),
+        WIN.replace(".cab/", ".cab:443/"),
+    ],
+)
+def test_other_spellings_of_our_server_are_measured(url):
+    assert is_measured_url(url)
 
 
 @pytest.mark.parametrize(
@@ -156,6 +192,9 @@ def test_running_sync_is_not_started_twice(server, monkeypatch):
         WIN.replace("https://", "https://user@"),
         WIN.replace(".cab/", ".cab:8443/"),
         "https://spacegame.monkey.cab.example.com/x.exe",
+        "https://spacegame.monkey.cab/account/imprint",
+        "https://spacegame.monkey.cab/download/launcher/../../account/imprint",
+        WIN.replace(".cab/", ".cab:port/"),
     ],
 )
 def test_only_our_download_server_is_contacted(url):

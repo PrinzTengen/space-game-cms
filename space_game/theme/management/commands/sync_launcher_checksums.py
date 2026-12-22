@@ -15,6 +15,6 @@ class Command(BaseCommand):
         checksums = dict(LauncherArtifact.objects.values_list("url", "sha256"))
         for url, result in results.items():
             self.stdout.write(f"{result:<9} {checksums.get(url) or '-'} {url}")
-        if "failed" in results.values():
-            msg = "Some launcher files could not be checked, see the log."
+        if {"failed", "busy"} & set(results.values()):
+            msg = "Some launcher files were not checked (failed: see the log)."
             raise CommandError(msg)
