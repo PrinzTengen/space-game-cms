@@ -351,6 +351,9 @@ button:disabled { cursor: not-allowed; }
 .sg-stepper { counter-reset: download-step; }
 .sg-stepper li { counter-increment: download-step; }
 .sg-step-dot::before { content: counter(download-step); color: var(--sg-accent); }
+.sg-window + .sg-stepper { margin-top: 18px; }
+.sg-install-steps h4 { margin: 0 0 12px; font-size: 18px; }
+.sg-install-steps ol { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 .sg-launcher-option { display: flex; flex-direction: column; gap: 18px; }
 .sg-launcher-option h3 { margin: 0; font-size: 18px; }
 .sg-launcher-option + .sg-launcher-option { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--sg-border-soft); }

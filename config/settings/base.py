@@ -209,6 +209,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "space_game.control.middleware.StaffMFAMiddleware",
+    # Outside the CMS middleware: it may ask for the page a second time.
+    "space_game.theme.middleware.StoryLanguageMiddleware",
     "cms.middleware.user.CurrentUserMiddleware",
     "cms.middleware.page.CurrentPageMiddleware",
     "cms.middleware.toolbar.ToolbarMiddleware",

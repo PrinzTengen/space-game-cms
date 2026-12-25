@@ -249,6 +249,9 @@ class SpaceGameLauncherPlatform(CMSFrontendComponent):
                 else instance.config.get("filename", "")
             )
             context["launcher_facts"] = launcher_facts(instance.config, attached)
+            lines = (instance.config.get("instructions") or "").splitlines()
+            steps = [line.strip() for line in lines if line.strip()]
+            context["launcher_steps"] = steps if len(steps) > 1 else []
             context["launcher_available"] = (
                 bool(attached)
                 if instance.config.get("launcher_file")

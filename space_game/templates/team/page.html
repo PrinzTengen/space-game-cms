@@ -2,21 +2,6 @@
 
 {% load static cms_tags %}
 
-{% block title %}
-  {% if seo_title %}
-    {{ seo_title }}
-  {% else %}
-    {% page_attribute "page_title" as page_title %}
-    {% if "Space Game" in page_title %}{{ page_title }}{% else %}{{ page_title }} | Space Game{% endif %}
-  {% endif %}
-{% endblock title %}
-{% block meta %}
-  {% if meta_description %}
-    <meta name="description" content="{{ meta_description }}" />
-  {% else %}
-    {{ block.super }}
-  {% endif %}
-{% endblock meta %}
 {% block main_class %}landing-main{% endblock main_class %}
 {% block hero %}
   <section class="space-hero space-hero-compact sg-team-hero">

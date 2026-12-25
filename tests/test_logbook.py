@@ -4,9 +4,12 @@ from http import HTTPStatus
 
 import pytest
 from cms.models import PageContent
+from cms.models import PageUrl
 from cms.toolbar.utils import get_object_edit_url
+from cms.utils.apphook_reload import reload_urlconf
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.test import Client
 from django.urls import reverse
 from djangocms_stories.cms_appconfig import StoriesConfig
 from djangocms_stories.models import Post
@@ -24,6 +27,7 @@ pytestmark = pytest.mark.django_db
 def logbook_site():
     user = UserFactory(is_superuser=True, is_staff=True)
     call_command("bootstrap_cms", username=user.username)
+    reload_urlconf()  # drops the logbook URLs of the previous test
     return user
 
 
@@ -345,3 +349,131 @@ def test_press_tag_page_includes_the_press_category(logbook_site, client):
     html = client.get("/stories/tag/presse/").content.decode()
     assert html.count("CategoryPressMarker") >= 1
     assert "OtherStoryMarker" not in html
+
+
+@pytest.fixture
+def two_paths(logbook_site):
+    """Like the live site: /logbuch/ in German, /stories/ in English."""
+    call_command("apply_design_system", username=logbook_site.username)
+    PageUrl.objects.filter(page__reverse_id="stories", language="de").update(
+        slug="logbuch",
+        path="logbuch",
+    )
+    reload_urlconf()
+    yield logbook_site
+    reload_urlconf()
+
+
+def translated_story(user, **slugs):
+    post = Post.objects.create(
+        author=user,
+        app_config=StoriesConfig.objects.get(namespace="stories"),
+    )
+    post.tags.add("Presse")
+    urls = {}
+    for language, slug in slugs.items():
+        content = PostContent.objects.with_user(user).create(
+            post=post,
+            language=language,
+            slug=slug,
+            title=f"Marker {language}",
+        )
+        Version.objects.get_for_content(content).publish(user)
+    for language in slugs:
+        content = PostContent.objects.get(post=post, language=language)
+        urls[language] = content.get_absolute_url(language=language)
+    return urls
+
+
+def visit(path, language):
+    return Client(headers={"accept-language": language}).get(path)
+
+
+@pytest.mark.parametrize(("sender", "reader"), [("en", "de"), ("de", "en")])
+@pytest.mark.parametrize("german_slug", ["devlog-9", "stationen"])
+def test_shared_story_link_works_in_both_languages(
+    two_paths,
+    sender,
+    reader,
+    german_slug,
+):
+    urls = translated_story(two_paths, en="devlog-9", de=german_slug)
+    assert urls["de"].startswith("/logbuch/")
+    assert urls["en"].startswith("/stories/")
+    response = visit(f"{urls[sender]}?utm=x", reader)
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == f"{urls[reader]}?utm=x"
+    assert "Accept-Language" in response["Vary"]
+    assert "Cookie" in response["Vary"]
+    page = visit(urls[reader], reader)
+    assert page.status_code == HTTPStatus.OK
+    assert f"Marker {reader}" in page.content.decode()
+
+
+def test_untranslated_story_is_shown_in_its_own_language(two_paths):
+    urls = translated_story(two_paths, de="nur-deutsch")
+    client = Client(headers={"accept-language": "en"})
+    response = client.get(urls["de"])
+    assert response.status_code == HTTPStatus.OK
+    html = response.content.decode()
+    assert "Marker de" in html
+    assert '<html lang="de"' in html
+    assert response["Content-Language"] == "de"
+    # The visitor keeps reading English everywhere else.
+    assert '<html lang="en"' in client.get("/").content.decode()
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["", "tag/presse/", "tag/presse/feed/", "feed/", "2026/", "2026/11/"],
+)
+def test_overview_tag_and_feed_links_work_in_both_languages(two_paths, path):
+    translated_story(two_paths, en="devlog-9", de="devlog-9")
+    for source, reader, target in [
+        ("stories", "de", "logbuch"),
+        ("logbuch", "en", "stories"),
+    ]:
+        response = visit(f"/{source}/{path}", reader)
+        assert response.status_code == HTTPStatus.FOUND
+        assert response["Location"].endswith(f"/{target}/{path}")
+        assert visit(f"/{target}/{path}", reader).status_code == HTTPStatus.OK
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_unknown_and_unpublished_stories_stay_missing(two_paths, language):
+    post = Post.objects.create(
+        author=two_paths,
+        app_config=StoriesConfig.objects.get(namespace="stories"),
+    )
+    PostContent.objects.with_user(two_paths).create(
+        post=post,
+        language="de",
+        slug="geheimer-entwurf",
+        title="SecretDraftMarker",
+    )
+    for path in [
+        "/stories/2026/11/13/gibt-es-nicht/",
+        "/logbuch/2026/11/13/gibt-es-nicht/",
+        "/logbuch/2026/11/13/geheimer-entwurf/",
+        "/stories/category/gibt-es-nicht/",
+        "/gibt-es-nicht/",
+    ]:
+        response = visit(path, language)
+        assert response.status_code == HTTPStatus.NOT_FOUND
+        assert b"SecretDraftMarker" not in response.content
+
+
+@pytest.mark.parametrize(
+    ("language", "path", "notice"),
+    [
+        ("de", "/logbuch/tag/presse/", "Noch keine Presseartikel"),
+        ("en", "/stories/tag/presse/", "No press coverage yet"),
+        ("de", "/logbuch/tag/patch-notes/", "Hier ist noch nichts"),
+    ],
+)
+def test_empty_tag_page_explains_itself(two_paths, language, path, notice):
+    response = visit(path, language)
+    assert response.status_code == HTTPStatus.OK
+    html = response.content.decode()
+    assert notice in html
+    assert 'id="logbook-search"' not in html

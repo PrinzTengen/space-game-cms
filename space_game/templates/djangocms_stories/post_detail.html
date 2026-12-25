@@ -2,7 +2,6 @@
 
 {% load cms_tags design_tags %}
 
-{% block title %}{{ post_content.title }} | Space Game{% endblock title %}
 {% block content %}
   {% page_url "stories" as logbook_url %}
   <a class="btn mb-4" href="{{ logbook_url|default:'/stories/' }}">← {{ sg.t.art.back }}</a>

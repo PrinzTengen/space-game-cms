@@ -3,17 +3,6 @@
 {% load cms_tags design_tags %}
 
 {# /stories/tag/<slug>/ lists only that tag's stories under its own heading. #}
-{% block title %}
-  {% if tagged_entries == "presse" %}
-    {{ sg.t.blog.pressTitle }}
-  {% elif tagged_entries %}
-    {% story_tag tagged_entries as current_tag %}
-    {{ current_tag.name|default:tagged_entries }}
-  {% else %}
-    {{ sg.t.blog.title }}
-  {% endif %}
-  | Space Game
-{% endblock title %}
 {% block content %}
   {% if tagged_entries %}
     <header class="sg-page-header">
