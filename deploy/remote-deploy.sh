@@ -6,7 +6,7 @@
 #   db.dump         (optional) pg_dump -Fc of the local database
 #   media.tar.gz    (optional) contents of space_game/media
 #
-# Env: APP_DIR, APP_PORT, SITE_DOMAIN
+# Env: APP_DIR, APP_PORT, SITE_DOMAIN (public host for links, default space-game.gg)
 
 set -o errexit
 set -o pipefail
@@ -19,7 +19,7 @@ fi
 STAGE_DIR="${STAGE_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 APP_DIR="${APP_DIR:-/opt/space_game}"
 APP_PORT="${APP_PORT:-8080}"
-SITE_DOMAIN="${SITE_DOMAIN:-}"
+SITE_DOMAIN="${SITE_DOMAIN:-space-game.gg}"
 
 step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31mFEHLER: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -106,10 +106,11 @@ if [ -f "$STAGE_DIR/mfa_old_key" ]; then
   unset MFA_OLD_SECRET_KEY
 fi
 
-if [ -n "$SITE_DOMAIN" ]; then
-  "${COMPOSE[@]}" run --rm django python manage.py shell -c \
-    "from django.contrib.sites.models import Site; Site.objects.update_or_create(id=1, defaults={'domain': '$SITE_DOMAIN', 'name': 'Space Game'})"
-fi
+# After the import on purpose: a dump carries the domain of the database it came
+# from, and that would end up in the sitemap, the feed and link previews.
+step "Setze die öffentliche Domain: $SITE_DOMAIN"
+"${COMPOSE[@]}" run --rm django python manage.py shell -c \
+  "from django.contrib.sites.models import Site; Site.objects.update_or_create(id=1, defaults={'domain': '$SITE_DOMAIN', 'name': 'Space Game'})"
 
 if [ -f "$STAGE_DIR/db.dump" ]; then
   # Redis outlives the database swap: cached menus and pages would still show

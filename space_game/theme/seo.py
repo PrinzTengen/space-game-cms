@@ -1,4 +1,6 @@
-"""Crawler entry points: sitemap.xml, robots.txt, llms.txt and JSON-LD.
+"""Crawler entry points and link previews.
+
+sitemap.xml, robots.txt, llms.txt, JSON-LD and the <head> meta tags.
 
 URLs carry no language prefix (the language comes from a cookie), so English and
 German pages often share one path. Every list here is deduplicated by URL.
@@ -10,7 +12,7 @@ from cms.models import PageContent
 from cms.sitemaps.cms_sitemap import CMSSitemap
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
-from django.contrib.sites.shortcuts import get_current_site
+from django.contrib.sites.models import Site
 from django.http import HttpResponse
 from django.urls import NoReverseMatch
 from django.utils.html import strip_tags
@@ -34,11 +36,27 @@ ROBOTS_DISALLOW = [
 ]
 
 
+def site_origin():
+    """Public origin of the site, independent of how this request came in.
+
+    The proxy talks plain HTTP to the app, and the server also answers on its IP
+    address. Neither may end up in links for search engines or link previews.
+    """
+    return f"{settings.META_SITE_PROTOCOL}://{Site.objects.get_current().domain}"
+
+
 def _languages():
     return [code for code, _name in settings.LANGUAGES]
 
 
-class PageSitemap(CMSSitemap):
+class PublicProtocol:
+    """Use the public scheme instead of the one the proxy reached us with."""
+
+    def get_protocol(self, protocol=None):
+        return settings.META_SITE_PROTOCOL
+
+
+class PageSitemap(PublicProtocol, CMSSitemap):
     """Published, public CMS pages, one entry per distinct URL."""
 
     changefreq = "weekly"
@@ -71,7 +89,7 @@ def _story_entries():
                 yield location, content
 
 
-class StorySitemap(Sitemap):
+class StorySitemap(PublicProtocol, Sitemap):
     """Published stories; scheduled and expired posts stay out."""
 
     changefreq = "monthly"
@@ -90,9 +108,9 @@ class StorySitemap(Sitemap):
 sitemaps = {"pages": PageSitemap, "stories": StorySitemap}
 
 
-def _absolute(request, path):
-    """Same origin the sitemap framework uses, so all three files agree."""
-    return f"{request.scheme}://{get_current_site(request).domain}{path}"
+def _absolute(path):
+    """Same origin the sitemap uses, so all three files agree."""
+    return f"{site_origin()}{path}"
 
 
 def _text(response_body):
@@ -107,7 +125,7 @@ def robots_txt(request):
     lines += [
         "Allow: /",
         "",
-        f"Sitemap: {_absolute(request, '/sitemap.xml')}",
+        f"Sitemap: {_absolute('/sitemap.xml')}",
         "",
     ]
     return _text("\n".join(lines))
@@ -122,7 +140,7 @@ def _link(title, url, description=""):
     return f"{line}: {description}" if description else line
 
 
-def _page_lines(request, language):
+def _page_lines(language):
     lines = []
     sitemap = PageSitemap()
     for page_url in sitemap.items():
@@ -137,14 +155,14 @@ def _page_lines(request, language):
         lines.append(
             _link(
                 content.page_title or content.title,
-                _absolute(request, sitemap.location(page_url)),
+                _absolute(sitemap.location(page_url)),
                 _summary(content.meta_description),
             ),
         )
     return lines
 
 
-def _story_lines(request, language, limit=50):
+def _story_lines(language, limit=50):
     lines = []
     for location, content in _story_entries():
         if content.language != language:
@@ -152,7 +170,7 @@ def _story_lines(request, language, limit=50):
         lines.append(
             _link(
                 content.title,
-                _absolute(request, location),
+                _absolute(location),
                 _summary(
                     content.meta_description or content.abstract or content.subtitle,
                 ),
@@ -186,9 +204,9 @@ def llms_txt(request):
         "",
         "## Pages",
         "",
-        *_page_lines(request, language),
+        *_page_lines(language),
     ]
-    stories = _story_lines(request, language)
+    stories = _story_lines(language)
     if stories:
         parts += ["", "## Stories", "", *stories]
     parts += [
@@ -197,7 +215,7 @@ def llms_txt(request):
         "",
         _link(
             "Sitemap",
-            _absolute(request, "/sitemap.xml"),
+            _absolute("/sitemap.xml"),
             "every public page and story, in all languages",
         ),
         "",

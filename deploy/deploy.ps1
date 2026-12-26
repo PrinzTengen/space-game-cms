@@ -23,6 +23,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$Server,     # user@host
     [int]$Port = 8080,                                   # öffentlicher HTTP-Port auf dem Server
+    # Öffentliche Domain für Links in Sitemap, Feed und Link-Vorschau. TLS macht der
+    # Proxy davor (Caddy). -Domain "" = nur per http://<IP>:<Port> erreichbar.
+    [string]$Domain = "space-game.gg",
     [string]$RemoteDir = "/opt/space_game",
     [string]$SshKey = "",
     [int]$SshPort = 22,
@@ -105,7 +108,20 @@ foreach ($tool in @("ssh", "scp", "git", "docker")) {
 if (-not (Test-Path $Tar)) { throw "tar.exe nicht gefunden unter $Tar" }
 if ($Server -notmatch '@') { throw "-Server bitte als user@host angeben, z.B. root@203.0.113.10" }
 $HostName = $Server.Split("@")[-1]
-$PublicUrl = "http://${HostName}:$Port"
+$IpUrl = "http://${HostName}:$Port"
+$Domain = $Domain.Trim().ToLower()
+if ($Domain -and $Domain -notmatch '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$') { throw "-Domain bitte ohne https:// und ohne Pfad angeben, z.B. space-game.gg" }
+if ($Domain) {
+    $PublicUrl = "https://$Domain"
+    $SiteDomain = $Domain
+    $AllowedHosts = "$Domain,www.$Domain,$HostName,localhost,127.0.0.1,django"
+    $TrustedOrigins = "$PublicUrl,https://www.$Domain,$IpUrl"
+} else {
+    $PublicUrl = $IpUrl
+    $SiteDomain = "${HostName}:$Port"
+    $AllowedHosts = "$HostName,localhost,127.0.0.1,django"
+    $TrustedOrigins = $IpUrl
+}
 
 $SshOpts = @("-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30")
 if ($SshKey) { $SshOpts += @("-i", (Resolve-Path $SshKey).Path) }
@@ -150,16 +166,18 @@ $dj["DJANGO_SETTINGS_MODULE"] = "config.settings.production"
 $dj["DJANGO_SECRET_KEY"] = Get-OrNewSecret $dj "DJANGO_SECRET_KEY" 64
 $dj["DJANGO_ADMIN_URL"] = $adminUrl
 # "django": the Discord bot on the same server calls the API inside the Docker network.
-$dj["DJANGO_ALLOWED_HOSTS"] = "$HostName,localhost,127.0.0.1,django"
-$dj["DJANGO_CSRF_TRUSTED_ORIGINS"] = $PublicUrl
-# Ohne Domain kein TLS -> Cookies/Redirects auf HTTP einstellen
+$dj["DJANGO_ALLOWED_HOSTS"] = $AllowedHosts
+$dj["DJANGO_CSRF_TRUSTED_ORIGINS"] = $TrustedOrigins
+# Die Seite bleibt auch per http://<IP>:<Port> erreichbar -> Cookies/Redirects auf HTTP
 $dj["DJANGO_SECURE_SSL_REDIRECT"] = "False"
 $dj["DJANGO_SECURE_COOKIES"] = "False"
 $dj["DJANGO_SECURE_HSTS_PRELOAD"] = "False"
 $dj["DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS"] = "False"
 $dj["COOKIE_LOVE_COOKIE_SECURE"] = "False"
-$dj["META_SITE_PROTOCOL"] = "http"
-$dj["MCP_BASE_URL"] = $PublicUrl
+$dj["META_SITE_PROTOCOL"] = $PublicUrl.Split(":")[0]
+$dj["TEAM_PUBLIC_URL"] = $PublicUrl
+# Die MCP-Adresse steht fest in den Clients: einen vorhandenen Wert nicht ändern.
+if (-not $dj.Contains("MCP_BASE_URL") -or -not $dj["MCP_BASE_URL"]) { $dj["MCP_BASE_URL"] = $PublicUrl }
 $dj["REDIS_URL"] = "redis://redis:6379/0"
 if (-not $dj.Contains("WEB_CONCURRENCY")) { $dj["WEB_CONCURRENCY"] = "3" }
 # Sign-up is switched off in the code (ACCOUNT_ALLOW_REGISTRATION = False); the
@@ -267,7 +285,7 @@ try {
 
     Write-Step "Deploy auf dem Server"
     $remoteCmd = "sed -i 's/\r`$//' $remoteStage/remote-deploy.sh && " +
-                 "APP_DIR='$RemoteDir' APP_PORT='$Port' SITE_DOMAIN='${HostName}:$Port' STAGE_DIR='$remoteStage' " +
+                 "APP_DIR='$RemoteDir' APP_PORT='$Port' SITE_DOMAIN='$SiteDomain' STAGE_DIR='$remoteStage' " +
                  "bash $remoteStage/remote-deploy.sh"
     # -t: damit sudo ggf. nach dem Passwort fragen kann
     Invoke-Native ssh ($SshArgs + @("-t", $Server, $remoteCmd))

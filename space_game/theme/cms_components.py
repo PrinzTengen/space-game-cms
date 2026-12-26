@@ -147,8 +147,10 @@ class SpaceGameDownloadHeader(CMSFrontendComponent):
     class Meta:
         name = _("Space Game Download Header")
         module = "Space Game"
-        render_template = "theme/components/logbook_header.html"
-        allow_children = False
+        render_template = "theme/components/download_header.html"
+        # An image next to the heading, e.g. the age rating.
+        allow_children = True
+        child_classes = ["ImagePlugin"]
 
     eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=200)
     title = forms.CharField(label=_("Heading"), max_length=250)
@@ -249,6 +251,9 @@ class SpaceGameLauncherPlatform(CMSFrontendComponent):
                 else instance.config.get("filename", "")
             )
             context["launcher_facts"] = launcher_facts(instance.config, attached)
+            lines = (instance.config.get("instructions") or "").splitlines()
+            steps = [line.strip() for line in lines if line.strip()]
+            context["launcher_steps"] = steps if len(steps) > 1 else []
             context["launcher_available"] = (
                 bool(attached)
                 if instance.config.get("launcher_file")

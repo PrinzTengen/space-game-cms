@@ -13,7 +13,6 @@ from dataclasses import field
 
 DISCORD = "https://discord.gg/TeGQrqprRM"
 LAUNCHER_BASE = "https://spacegame.monkey.cab/download/launcher/"
-TEST_ROADMAP = "https://test.spacegame.monkey.cab/roadmap/"
 IMAGE_FOLDER = "Inhalte 2026-12"
 
 
@@ -1089,7 +1088,7 @@ ROADMAP = PageSpec(
                             "Wer in welcher Abteilung mitbaut.",
                             "Who builds in which department.",
                         ),
-                        url=f"{TEST_ROADMAP}crew/",
+                        url="/contributor/#crews",
                         color="#62f568",
                         icon="crew",
                         funnel_from_crew=True,
@@ -1104,7 +1103,6 @@ ROADMAP = PageSpec(
                             "The details of the Christmas update: every package and how "
                             "far along it is. In German for now.",
                         ),
-                        url=f"{TEST_ROADMAP}board/",
                         color="#598cff",
                         icon="board",
                         funnel_to_step="weihnachten",
@@ -1119,7 +1117,6 @@ ROADMAP = PageSpec(
                             "How your work gets into the game, step by step with "
                             "pictures: branch, commit, pull request. In German for now.",
                         ),
-                        url=f"{TEST_ROADMAP}anleitung/",
                         color="#ffb454",
                         icon="git",
                     ),
@@ -1202,13 +1199,6 @@ ROADMAP = PageSpec(
                         ),
                         state="now",
                         anchor="weihnachten",
-                        more=(
-                            L(
-                                "Alle Details im Weihnachts-Board",
-                                "All details on the Christmas board",
-                            ),
-                            f"{TEST_ROADMAP}board/",
-                        ),
                     ),
                     step(
                         "#62f568",

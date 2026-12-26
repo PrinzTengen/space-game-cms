@@ -92,7 +92,7 @@ def test_pages_show_the_new_copy(installed, client):
 
 def test_titles_that_name_the_site_get_no_suffix(installed, client):
     html = " ".join(page_html(client, "/faq/", "de").split())
-    assert "<title> System &amp; FAQ – Space Game </title>" in html
+    assert "<title>System &amp; FAQ – Space Game</title>" in html
     assert "| Space Game" not in html.split("</title>")[0]
 
 

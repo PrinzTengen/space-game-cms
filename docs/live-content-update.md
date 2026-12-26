@@ -166,3 +166,41 @@ stage wording. Fixing them is editorial work and outside this change.
   contributor accounts are not part of this change.
 - The privacy policy on monkey.cab has to mention the cookies (language, CSRF,
   consent) and Sentry (notes, section 2.8).
+
+## Corrections of 25.12.2026
+
+    python manage.py draft_corrections_2026_12 --username ADMIN
+
+Creates drafts (DE and EN) for `/download/`, `/faq/`, `/roadmap/` and ten logbook
+posts. It never publishes and skips everything that already has an open draft.
+Run it on the server after a deploy **without** data (`-NoData`), then check and
+publish each draft in the CMS.
+
+- The FAQ drafts contain `[LÜCKE: …]` / `[GAP: …]` where a fact is missing. Fill
+  in or delete these questions before publishing.
+- Season 1/2 texts on `/download/` and `/roadmap/` are unchanged: the current
+  state has to come from the game team.
+- Launcher platform plugin: several lines in "Installation instructions" are shown
+  as numbered steps, a single line as a note.
+
+### Age rating on /download/
+
+The image next to the heading is a "Picture / Image" plugin inside the "Space Game
+Download Header" plugin, one per language. To replace it, open the plugin in the
+CMS and choose another image. Its alternative text comes from the image in the
+media library.
+
+### Title, description and preview image of a page
+
+| | Pages | Logbook posts |
+|---|---|---|
+| Title | "Page title", else the title | "Meta title", else the title |
+| Description | "Meta description", else the text under `seo` in `design_content.json` | "Meta description", else the abstract |
+| Image | background image of the hero, else `share-default.jpg` | main image, else `share-default.jpg` |
+
+### Public domain
+
+`deploy.ps1 -Domain` (default `space-game.gg`) sets the domain for sitemap, feed,
+link previews, allowed hosts and CSRF origins. It is written after a database
+import. Restoring a dump by hand brings the old domain back; then set it again
+(admin "Sites", or the `Site.objects.update_or_create` line in `remote-deploy.sh`).

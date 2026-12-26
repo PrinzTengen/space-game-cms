@@ -45,5 +45,15 @@
     <button type="button" class="btn" disabled>{{ launcher.download_label }} · {{ instance.title }} ↓</button>
     <p class="sg-notice">{{ launcher.unavailable_text }}</p>
   {% endif %}
-  {% if instance.instructions %}<p class="sg-fineprint">{{ launcher.install_label }}: {{ instance.instructions }}</p>{% endif %}
+  {% if launcher_steps %}
+    {# Several lines are steps, one per line. #}
+    <div class="sg-install-steps">
+      <h4>{{ launcher.install_label }}</h4>
+      <ol>
+        {% for step in launcher_steps %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+    </div>
+  {% elif instance.instructions %}
+    <p class="sg-fineprint">{{ launcher.install_label }}: {{ instance.instructions }}</p>
+  {% endif %}
 </section>

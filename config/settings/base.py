@@ -209,6 +209,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "space_game.control.middleware.StaffMFAMiddleware",
+    # Outside the CMS middleware: it may ask for the page a second time.
+    "space_game.theme.middleware.StoryLanguageMiddleware",
     "cms.middleware.user.CurrentUserMiddleware",
     "cms.middleware.page.CurrentPageMiddleware",
     "cms.middleware.toolbar.ToolbarMiddleware",
@@ -556,8 +558,9 @@ CMS_PLACEHOLDER_CONF = {
     },
     "faq": {"plugins": ["SpaceGameFAQPlugin", "SpaceGameFAQItemPlugin"]},
     "download_header": {
-        "plugins": ["SpaceGameDownloadHeaderPlugin"],
-        "limits": {"global": 1},
+        "plugins": ["SpaceGameDownloadHeaderPlugin", "SpaceGameDownloadInfoPlugin"],
+        # A global limit would count the image in the header, too.
+        "limits": {"SpaceGameDownloadHeaderPlugin": 1},
     },
     "download_steps": {
         "plugins": ["SpaceGameDownloadStepsPlugin", "SpaceGameDownloadStepPlugin"],

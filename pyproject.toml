@@ -1,6 +1,6 @@
 [project]
 name = "space-game"
-version = "0.1.0"
+version = "0.2.0"
 description = "website"
 readme = "README.md"
 license = { text = "Not open source" }

@@ -74,7 +74,22 @@
         "results": "Treffer: {count} / {total}",
         "noResults": "Keine passenden Beiträge.",
         "searchHint": "Versuche einen anderen Suchbegriff oder wechsle den Filter.",
-        "resetFilters": "Suche und Filter zurücksetzen"
+        "resetFilters": "Suche und Filter zurücksetzen",
+        "pressEmpty": "Noch keine Presseartikel",
+        "pressEmptyHint": "Sobald jemand über Space Game berichtet, findest du den Artikel hier. Neuigkeiten von uns stehen im Logbuch.",
+        "tagEmpty": "Hier ist noch nichts",
+        "tagEmptyHint": "Zu diesem Thema gibt es noch keine Beiträge. Im Logbuch findest du alle anderen.",
+        "tagEmptyLink": "Zum Logbuch"
+      },
+      "seo": {
+        "default": "Space Game ist ein kostenloses Weltraum-MMO für Windows, Linux und Mac, gebaut von seiner Community.",
+        "home": "Ein kostenloses Weltraum-MMO für Windows, Linux und Mac. Gebaut wird es als Community-Projekt, und wer mag, baut mit.",
+        "about": "Kostenlos, ehrenamtlich entwickelt und offen für alle, die mitmachen wollen: wie Space Game entsteht und wer dahintersteckt.",
+        "stories": "Ankündigungen, Patch-Notes und Einblicke in die Entwicklung von Space Game.",
+        "roadmap": "Wohin die Reise mit Space Game geht: der Kurs in acht Schritten, von der Open Alpha bis Version 1.0.",
+        "download": "Lade den kostenlosen Launcher für Windows, Linux oder Mac. Er installiert Space Game und hält es aktuell.",
+        "faq": "Was dein Rechner für Space Game können sollte, und Antworten auf die häufigsten Fragen.",
+        "team": "Diese Menschen bauen Space Game: die Crews und alle, die mitmachen."
       },
       "art": {
         "back": "Zurück zum Logbuch",
@@ -280,7 +295,22 @@
         "results": "Results: {count} / {total}",
         "noResults": "No matching posts.",
         "searchHint": "Try a different search term or choose another filter.",
-        "resetFilters": "Reset search and filters"
+        "resetFilters": "Reset search and filters",
+        "pressEmpty": "No press coverage yet",
+        "pressEmptyHint": "As soon as someone writes about Space Game, you will find the article here. Our own news is in the logbook.",
+        "tagEmpty": "Nothing here yet",
+        "tagEmptyHint": "There are no posts on this topic yet. You will find all the others in the logbook.",
+        "tagEmptyLink": "Go to the logbook"
+      },
+      "seo": {
+        "default": "Space Game is a free-to-play space MMO for Windows, Linux and Mac, built by its community.",
+        "home": "A free-to-play space MMO for Windows, Linux and Mac. It's built as a community project, and anyone who wants to can help build it.",
+        "about": "Free, built by volunteers and open to everyone who wants to join in: how Space Game is made and who is behind it.",
+        "stories": "Announcements, patch notes and a look behind the scenes of Space Game.",
+        "roadmap": "Where Space Game is heading: the course in eight steps, from Open Alpha to version 1.0.",
+        "download": "Get the free launcher for Windows, Linux or Mac. It installs Space Game and keeps it up to date.",
+        "faq": "What your computer needs to run Space Game, and answers to the most common questions.",
+        "team": "The people who build Space Game: the crews and everyone who takes part."
       },
       "art": {
         "back": "Back to logbook",

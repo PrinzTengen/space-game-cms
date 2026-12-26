@@ -1,4 +1,4 @@
-{% load static i18n compress cms_tags menu_tags sekizai_tags cookie_love_tags theme_alias event_tags %}
+{% load static i18n compress cms_tags menu_tags sekizai_tags cookie_love_tags theme_alias event_tags seo_tags %}
 
 <!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
@@ -6,14 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="x-ua-compatible" content="ie=edge" />
-    <title>
-      {% block title %}
-        Space Game
-      {% endblock title %}
-    </title>
+    {% seo_meta as seo %}
+    <title>{% block title %}{{ seo.title }}{% endblock title %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     {% block meta %}
-      <meta name="description" content="{% page_attribute 'meta_description' %}" />
+      {% include "theme/meta.html" %}
     {% endblock meta %}
     <meta name="author" content="Nölp Max" />
     <link rel="icon"
