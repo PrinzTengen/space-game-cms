@@ -9,17 +9,23 @@ running the command twice is therefore safe. It edits single fields and leaves
 everything else as it is on the site, and reports texts it did not find.
 """
 
+from pathlib import Path
+
 from cms import api
 from cms.models import PageContent
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.core.management.base import CommandError
 from django.db import transaction
 from django.utils import translation
 from django.utils.formats import date_format
+from djangocms_frontend.contrib.image.forms import ImageForm
 from djangocms_stories.models import PostContent
 from djangocms_versioning.constants import DRAFT
 from djangocms_versioning.models import Version
+from filer.models import Image
 
 from space_game.theme import content_corrections_2026_12 as content
 from space_game.theme.content_2026_12 import btn
@@ -137,6 +143,7 @@ class Command(BaseCommand):
 
         headers = self.plugins(draft, "SpaceGameDownloadHeaderPlugin")
         self.replace(headers, "subtitle", ["9 GB"], text(content.DOWNLOAD_SUBTITLE))
+        self.add_age_rating(draft, language)
         guide = card("download_header", content.GUIDE_CARD)
         self.add_button(
             guide,
@@ -166,6 +173,43 @@ class Command(BaseCommand):
             text(content.GRAPHICS_CARD_INFO),
         )
         card("download_sidebar", content.CHECKSUM_CARD)
+
+    def add_age_rating(self, draft, language):
+        """Put the age rating into the header as an exchangeable image plugin."""
+        headers = self.plugins(draft, "SpaceGameDownloadHeaderPlugin")
+        if not headers or headers[0].get_children().exists():
+            return
+        path, alt = (getattr(value, language) for value in content.AGE_RATING)
+        name = Path(path).name
+        image = Image.objects.filter(original_filename=name).first()
+        if image is None:
+            with Path(finders.find(path)).open("rb") as source:
+                image = Image.objects.create(
+                    original_filename=name,
+                    file=File(source, name=name),
+                    default_alt_text=alt,
+                )
+        image_fields = {
+            key: ImageForm.base_fields[key]
+            for key in ImageForm._meta.entangled_fields["config"]  # noqa: SLF001
+        }
+        self.add(
+            headers[0].placeholder,
+            language,
+            "ImagePlugin",
+            {
+                # The plugin reads every field, so start with the form's defaults.
+                **{key: field.initial for key, field in image_fields.items()},
+                "attributes": {},
+                "link": {},
+                "link_attributes": {},
+                "picture": {"pk": image.pk, "model": "filer.image"},
+                "picture_fluid": True,
+                "use_responsive_image": "no",
+                "width": 880,  # shown at up to 440px, sharp on dense screens
+            },
+            target=headers[0],
+        )
 
     def correct_faq(self, draft, language):
         def text(value):

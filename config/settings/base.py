@@ -558,8 +558,9 @@ CMS_PLACEHOLDER_CONF = {
     },
     "faq": {"plugins": ["SpaceGameFAQPlugin", "SpaceGameFAQItemPlugin"]},
     "download_header": {
-        "plugins": ["SpaceGameDownloadHeaderPlugin"],
-        "limits": {"global": 1},
+        "plugins": ["SpaceGameDownloadHeaderPlugin", "SpaceGameDownloadInfoPlugin"],
+        # A global limit would count the image in the header, too.
+        "limits": {"SpaceGameDownloadHeaderPlugin": 1},
     },
     "download_steps": {
         "plugins": ["SpaceGameDownloadStepsPlugin", "SpaceGameDownloadStepPlugin"],

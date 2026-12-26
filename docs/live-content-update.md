@@ -183,6 +183,13 @@ publish each draft in the CMS.
 - Launcher platform plugin: several lines in "Installation instructions" are shown
   as numbered steps, a single line as a note.
 
+### Age rating on /download/
+
+The image next to the heading is a "Picture / Image" plugin inside the "Space Game
+Download Header" plugin, one per language. To replace it, open the plugin in the
+CMS and choose another image. Its alternative text comes from the image in the
+media library.
+
 ### Title, description and preview image of a page
 
 | | Pages | Logbook posts |

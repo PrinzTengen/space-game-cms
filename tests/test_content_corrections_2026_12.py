@@ -3,6 +3,7 @@
 import pytest
 from cms.models import PageContent
 from django.core.management import call_command
+from django.urls import reverse
 from djangocms_stories.models import PostContent
 from djangocms_versioning.constants import DRAFT
 from djangocms_versioning.constants import PUBLISHED
@@ -85,6 +86,31 @@ def test_corrections_are_drafts_and_leave_the_site_alone(site):
             assert not any(old in item[key] for item in configs(download, plugin_type))
         for row in configs(faq, "SpaceGameRequirementPlugin"):
             assert old not in row["minimum"]
+
+
+def test_age_rating_is_an_exchangeable_image_next_to_the_heading(site, client):
+    call_command("draft_corrections_2026_12", username=site.username)
+    for language, alt in (("de", "Ab 12 Jahren"), ("en", "Ages 12 and up")):
+        draft = page("download", language)
+        assert len(configs(draft, "ImagePlugin")) == 1
+        Version.objects.get_for_content(draft).publish(site)
+        client.cookies.clear()
+        html = client.get("/download/", headers={"accept-language": language})
+        header = html.content.decode().split("sg-page-header-media")[1]
+        header = header.split("</header>")[0]
+        assert f"age-rating-{language}.png" in header
+        assert f'alt="{alt}' in header
+
+    client.force_login(site)
+    copy = Version.objects.get_for_content(draft).copy(site).content
+    image = next(
+        plugin
+        for placeholder in copy.get_placeholders()
+        for plugin in placeholder.get_plugins(language)
+        if plugin.plugin_type == "ImagePlugin"
+    )
+    form = client.get(reverse("admin:cms_placeholder_edit_plugin", args=[image.pk]))
+    assert b'id="id_picture"' in form.content
 
 
 def test_posts_get_a_notice_or_current_instructions(site):

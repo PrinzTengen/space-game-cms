@@ -147,8 +147,10 @@ class SpaceGameDownloadHeader(CMSFrontendComponent):
     class Meta:
         name = _("Space Game Download Header")
         module = "Space Game"
-        render_template = "theme/components/logbook_header.html"
-        allow_children = False
+        render_template = "theme/components/download_header.html"
+        # An image next to the heading, e.g. the age rating.
+        allow_children = True
+        child_classes = ["ImagePlugin"]
 
     eyebrow = forms.CharField(label=_("Eyebrow"), required=False, max_length=200)
     title = forms.CharField(label=_("Heading"), max_length=250)

@@ -32,6 +32,17 @@ STEP_SIZE = L(
     "11.6 GB, updates arrive on their own",
 )
 
+# Image next to the heading: (static file, alternative text)
+AGE_RATING = (
+    L("images/theme/age-rating-de.png", "images/theme/age-rating-en.png"),
+    L(
+        "Ab 12 Jahren, eigene Einstufung: Weltraumkämpfe. Enthält: Chat mit anderen "
+        "Spielern, kleiner Spielautomat mit Spielgeld.",
+        "Ages 12 and up, self-assessed rating: space combat. Contains: chat with other "
+        "players, small slot machine with play money.",
+    ),
+)
+
 GUIDE_CARD = {
     "title": L("Zum ersten Mal hier?", "First time here?"),
     "description": L(
